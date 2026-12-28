@@ -17,3 +17,4 @@ App de dictée vocale pour Mac. Tout tourne en local, gratuitement. Le mot d'ord
 - Les appels système lents (accord Micro, ouverture au démarrage) se font hors du fil principal, sinon la fenêtre saccade.
 - Signature locale, sans compte développeur Apple. L'exigence de signature ne porte que sur l'identifiant `perso.whispr.mac`, pour garder les accords Micro et Accessibilité entre deux versions.
 - Diffuser la version compilée par GitHub : une app compilée sur un Mac personnel garde le nom de la session dans ses chemins.
+- Fenêtre d'installation du DMG : `dmg/reglages.py` (dmgbuild) et `dmg/fond.html`, dont `fond.png` et `fond@2x.png` sont les rendus. Après une retouche, refaire les deux images et vérifier dans le Finder que les noms tombent sur les pastilles orange.

@@ -79,6 +79,19 @@ jobs:
           defaults write perso.whispr.mac words -array Maëlys Kubernetes "Plougastel-Daoulas" Figma
           build/Whispr.app/Contents/MacOS/Whispr --selftest build/voix.aiff build/captures
 
+      - name: Fabriquer le DMG
+        run: |
+          python3 -m venv build/outils
+          build/outils/bin/pip install -q dmgbuild
+          for i in 1 2 3; do build/outils/bin/dmgbuild -s dmg/reglages.py -D app=build/Whispr.app Whispr build/Whispr.dmg && break; sleep 5; done
+          # La fenêtre d'installation telle que le Finder l'affiche, en clair puis en sombre.
+          for sombre in false true; do
+            osascript -e "tell application \"System Events\" to tell appearance preferences to set dark mode to $sombre" || true
+            open build/Whispr.dmg && sleep 8
+            screencapture -x "build/captures/installation-sombre-$sombre.png" || true
+            hdiutil detach /Volumes/Whispr -force || true
+          done
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -89,9 +102,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          mkdir build/dmg
-          cp -R build/Whispr.app build/dmg/
-          ln -s /Applications build/dmg/Applications
-          for i in 1 2 3; do hdiutil create -volname Whispr -srcfolder build/dmg -ov -format UDZO build/Whispr.dmg && break; sleep 5; done
           gh release create "v1.0.${{ github.run_number }}" build/Whispr.dmg --target "$GITHUB_SHA" \
             --title "Whispr 1.0.${{ github.run_number }}" --notes "Ouvre Whispr.dmg, puis glisse Whispr dans Applications."
