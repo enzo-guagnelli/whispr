@@ -7,6 +7,8 @@ App de dictée vocale pour le Mac d'Enzo (MacBook Pro M4, 16 Go). Tout tourne en
 - 4 pages : Historique, Raccourci, Mots (vide au départ), Modèle. Pas de réunions ni de rendez-vous.
 - Cohere Transcribe 2 Nano par défaut, Whisper Turbo au choix. Pas de réécriture par IA dans la première version.
 - Maintenir ou double appui, Échap annule, barre en bas de l'écran qui suit les fréquences de la voix.
+- Barre volontairement minuscule : environ 62 × 18, coins de 5, 9 traits de 1,5 point, puis la durée de la dictée.
+- Le raccourci accepte une ou plusieurs touches pressées ensemble ; fn seule doit marcher.
 - Logo W blanc sur noir, sans autre couleur.
 
 ## À savoir

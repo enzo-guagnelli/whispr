@@ -94,8 +94,8 @@ struct SelfTest {
             try draw(MainView(page: page), "\(page)", NSSize(width: 760, height: 520))
         }
         let model = Overlay.Model()
-        model.content = .listening([0.2, 0.5, 0.9, 0.7, 1, 0.6, 0.8, 0.5, 0.6, 0.3, 0.4, 0.2, 0.1])
-        try draw(OverlayView(model: model), "barre", NSSize(width: 360, height: 60))
+        model.content = .listening([0.3, 0.6, 1, 0.7, 0.9, 0.5, 0.7, 0.4, 0.2])
+        try draw(OverlayView(model: model), "barre", NSSize(width: 360, height: 34))
     }
 
     private func draw(_ view: some View, _ name: String, _ size: NSSize) throws {

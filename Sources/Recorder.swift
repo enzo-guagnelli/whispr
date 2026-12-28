@@ -3,7 +3,7 @@ import Accelerate
 
 /// Enregistre le micro en mono 16 kHz et mesure les fréquences de la voix pour la barre.
 final class Recorder: @unchecked Sendable {
-    static let bandCount = 13
+    static let bandCount = 9
     var onLevels: @MainActor @Sendable ([Float]) -> Void = { _ in }
 
     private let queue = DispatchQueue(label: "whispr.micro", qos: .userInteractive)
@@ -123,7 +123,7 @@ final class Spectrum {
             let mean = vDSP.mean(power[edges[band]..<edges[band + 1]])
             let decibels = 10 * log10(mean / Float(half * half) + 1e-12)
             // Les aigus de la voix sont naturellement plus faibles : on les remonte un peu.
-            return min(1, max(0, (decibels + 62 + Float(band) * 1.5) / 45))
+            return min(1, max(0, (decibels + 62 + Float(band) * 2.2) / 45))
         }
     }
 }
