@@ -1,0 +1,27 @@
+# Whispr
+
+Dictée vocale pour Mac, gratuite et sans Internet. Tu maintiens une touche, tu parles, le texte se colle au curseur.
+
+## Installer
+
+1. Télécharge `Whispr.dmg` depuis la [dernière version](../../releases/latest).
+2. Ouvre-le et glisse **Whispr** dans **Applications**.
+3. Lance Whispr. macOS le bloque la première fois, car l'app n'est pas signée par Apple : va dans **Réglages Système › Confidentialité et sécurité**, puis clique sur **Ouvrir quand même**.
+4. Dans Whispr, autorise le **Micro** et l'**Accessibilité**.
+
+Au premier lancement, Whispr télécharge son modèle. Ensuite, il marche hors ligne.
+
+Il faut un Mac à puce Apple (M1 ou plus récent) sous macOS 14 ou plus.
+
+## Utiliser
+
+- **Maintenir** ⌘ droite : dicter une phrase.
+- **Appuyer deux fois** : parler sans tenir la touche ; un appui de plus termine.
+- **Échap** : annuler.
+
+La touche se change dans la page Raccourci.
+
+## Modifier
+
+Chaque envoi sur `main` compile l'app sur un Mac de GitHub, la teste et publie une nouvelle version.
+Pour compiler sur son propre Mac : `brew install xcodegen`, `xcodegen generate`, puis ouvrir `Whispr.xcodeproj`.

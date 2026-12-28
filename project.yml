@@ -1,0 +1,52 @@
+name: Whispr
+options:
+  createIntermediateGroups: true
+packages:
+  MLXAudio:
+    url: https://github.com/Blaizzy/mlx-audio-swift
+    exactVersion: 0.2.2
+  MLXSwift:
+    url: https://github.com/ml-explore/mlx-swift
+    from: 0.33.0
+  HuggingFace:
+    url: https://github.com/huggingface/swift-huggingface
+    from: 1.0.1
+targets:
+  Whispr:
+    type: application
+    platform: macOS
+    deploymentTarget: "14.0"
+    sources:
+      - Sources
+      - path: Resources/Whispr.icns
+        buildPhase: resources
+    dependencies:
+      - package: MLXAudio
+        product: MLXAudioSTT
+      - package: MLXAudio
+        product: MLXAudioCore
+      - package: MLXSwift
+        product: MLX
+      - package: HuggingFace
+        product: HuggingFace
+    info:
+      path: build/Info.plist
+      properties:
+        CFBundleName: Whispr
+        CFBundleDisplayName: Whispr
+        CFBundleIconFile: Whispr
+        CFBundleDevelopmentRegion: fr
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSApplicationCategoryType: public.app-category.productivity
+        NSMicrophoneUsageDescription: Whispr écoute ta voix pour la transformer en texte, directement sur ton Mac.
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: perso.whispr.mac
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.0"
+        ARCHS: arm64
+        CODE_SIGN_IDENTITY: "-"
+        CODE_SIGN_STYLE: Manual
+        ENABLE_HARDENED_RUNTIME: NO
