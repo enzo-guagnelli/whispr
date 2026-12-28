@@ -5,6 +5,18 @@
 <title>Whispr</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Maintiens une touche, parle, c'est écrit. Dictée vocale gratuite pour Mac.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:site_name" content="Whispr">
+<meta property="og:title" content="Whispr, la dictée vocale gratuite pour Mac">
+<meta property="og:description" content="Maintiens une touche, parle, c’est écrit. À télécharger depuis un Mac.">
+<!-- Adresse remplacée par la vraie au moment de la mise en ligne, voir vercel.json -->
+<meta property="og:url" content="https://whispr-app.vercel.app/">
+<meta property="og:image" content="https://whispr-app.vercel.app/img/apercu.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Maintiens une touche, parle, c’est écrit. La dictée vocale gratuite pour Mac.">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='100 100 824 824'%3E%3Crect x='100' y='100' width='824' height='824' rx='186' fill='%23ff5c00'/%3E%3Cpath fill='%23fff' d='M315 316h98v269h50V316h98v269h50V316h98v298h-74v94h-98v-94h-50v94h-98v-94h-74z'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@1,6..72,400&display=swap">
 <style>
@@ -40,6 +52,7 @@ nav .btn{--e:3px;margin-left:auto;min-height:33px;padding:6px 16px;border-radius
 h1{font-size:clamp(40px,4.7vw,68px)}
 h1 span{display:block}
 .hero p{margin:22px 0 24px;font-size:clamp(17px,1.4vw,20px);line-height:1.25;color:#4a4a4a}
+.note{text-wrap:balance}
 .note a{white-space:nowrap}
 .hero p.note{margin:14px 0 0;font-size:14px}
 .hero img{position:absolute}
@@ -123,7 +136,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:cen
     <h1><span>Maintiens une touche,</span> <span>parle, <em>c’est écrit.</em></span></h1>
     <p>La dictée vocale gratuite pour Mac.<br>Sans limite de mots, sans abonnement.</p>
     <button class="btn dl" id="dl2" type="button">Télécharger pour Mac</button>
-    <p class="note">Mac à puce Apple, macOS 14 ou plus. <a href="#ouvrir">Comment l’ouvrir ?</a></p>
+    <p class="note need">Mac à puce Apple, macOS 14 ou plus. <a href="#ouvrir">Comment l’ouvrir ?</a></p>
   </div>
 </header>
 
@@ -157,7 +170,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:cen
     <img src="img/micro.webp" alt="">
     <h2>Arrête de taper. <em>Parle.</em></h2>
     <button class="btn dl" id="dl3" type="button">Télécharger pour Mac</button>
-    <p class="note">Mac à puce Apple, macOS 14 ou plus</p>
+    <p class="note need">Mac à puce Apple, macOS 14 ou plus</p>
     <p class="open" id="ouvrir"><strong>Au premier lancement,</strong> ton Mac affiche un avertissement, car l’app n’est pas vérifiée par Apple. Pour l’ouvrir, va dans Réglages Système, Confidentialité et sécurité, puis clique sur « Ouvrir quand même ». Whispr télécharge ensuite son modèle (environ 0,6 Go), puis marche sans Internet.</p>
   </div>
 </section>
@@ -224,11 +237,30 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:cen
   key.addEventListener('blur', release);
   rest(); loop(2500);
 
-  // Pas encore de fichier à télécharger : le bouton le dit.
-  document.querySelectorAll('.dl').forEach(b => b.addEventListener('click', () => {
-    b.textContent = 'Bientôt disponible';
-    setTimeout(() => b.textContent = b.id === 'dl1' ? 'Télécharger' : 'Télécharger pour Mac', 2500);
-  }));
+  // Sur un téléphone, l'app ne s'installe pas : le bouton sert à envoyer le lien à son Mac.
+  const mobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1);
+  const labels = new Map();
+  document.querySelectorAll('.dl').forEach(b => {
+    if (mobile) b.textContent = b.id === 'dl1' ? 'Envoyer le lien' : 'Envoyer le lien à mon Mac';
+    labels.set(b, b.textContent);
+    b.addEventListener('click', () => mobile ? share(b) : say(b, 'Bientôt disponible')); // pas encore de fichier à télécharger
+  });
+  if (mobile) document.querySelectorAll('.need').forEach(p => p.textContent = 'Whispr s’installe sur un Mac. Ouvre cette page depuis le tien.');
+
+  function say(b, message) {
+    b.textContent = message;
+    setTimeout(() => b.textContent = labels.get(b), 2500);
+  }
+  async function share(b) {
+    const url = location.origin + location.pathname;
+    try {
+      if (navigator.share) return await navigator.share({ title: 'Whispr', url });
+    } catch (e) {
+      if (e.name === 'AbortError') return;
+    }
+    try { await navigator.clipboard.writeText(url); say(b, 'Lien copié'); }
+    catch { say(b, 'Copie l’adresse de la page'); }
+  }
 }
 </script>
 </body>
