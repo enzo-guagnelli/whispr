@@ -80,6 +80,10 @@ section{isolation:isolate}
 #bar{display:flex;align-items:center;justify-content:center;gap:4px;width:230px;height:78px;border-radius:39px;background:#191919;border:1px solid #555}
 #bar b{flex:none;width:6px;height:6px;background:#777}
 #bar.on b{background:var(--o)}
+#try{display:flex;margin:16px auto 0;font-size:14px}
+#try[hidden]{display:none}
+#try:disabled{pointer-events:none}
+#key:disabled{opacity:.45;pointer-events:none}
 .hint{margin-top:20px;text-wrap:balance;font-size:14px;text-align:center;color:#c4c4c4}
 
 /* Cartes à deux étages */
@@ -154,7 +158,8 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:cen
         <button id="key" type="button" aria-label="Maintenir pour lancer la démonstration">⌘</button>
         <div id="bar" aria-hidden="true"></div>
       </div>
-      <p class="hint">Maintiens la touche pour voir. Démo sans micro.</p>
+      <p class="hint" id="hint">Maintiens la touche pour voir. Démo sans micro.</p>
+      <button class="btn" id="try" type="button" hidden>Essayer avec ma voix</button>
     </div>
   </div></div>
 </section>
@@ -229,18 +234,23 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:cen
     clearTimeout(next);
     next = setTimeout(() => { press(); next = setTimeout(release, 2200); }, wait);
   }
-  key.addEventListener('pointerdown', e => { key.setPointerCapture(e.pointerId); press(); });
-  key.addEventListener('pointerup', release);
-  key.addEventListener('pointercancel', release);
-  key.addEventListener('contextmenu', e => e.preventDefault());
+  const stop = new AbortController(), simulation = { signal: stop.signal };
+  key.addEventListener('pointerdown', e => { key.setPointerCapture(e.pointerId); press(); }, simulation);
+  key.addEventListener('pointerup', release, simulation);
+  key.addEventListener('pointercancel', release, simulation);
+  key.addEventListener('contextmenu', e => e.preventDefault(), simulation);
   key.addEventListener('keydown', e => {
     if (e.key !== ' ' && e.key !== 'Enter') return;
     e.preventDefault();
     if (!e.repeat) press();
-  });
-  key.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') release(); });
-  key.addEventListener('blur', release);
+  }, simulation);
+  key.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') release(); }, simulation);
+  key.addEventListener('blur', release, simulation);
   rest(); loop(2500);
+  const stopSimulation = () => {
+    stop.abort(); clearTimeout(next); clearInterval(words); clearInterval(tick);
+    key.classList.remove('on'); bar.classList.remove('on'); rest();
+  };
 
   // Sur un téléphone, l'app ne s'installe pas : le bouton sert à envoyer le lien à son Mac.
   const mobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1);
@@ -265,6 +275,12 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:cen
     }
     try { await navigator.clipboard.writeText(url); say(b, 'Lien copié'); }
     catch { say(b, 'Copie l’adresse de la page'); }
+  }
+
+  // Vraie démo au micro, voir demo.js. À activer pour tout le monde après un essai réussi sur Mac.
+  if (new URLSearchParams(location.search).has('essai')) {
+    window.demo = { key, bar, bars, show, hint: $('hint'), tryIt: $('try'), stopSimulation, mobile };
+    import('./demo.js');
   }
 }
 </script>
