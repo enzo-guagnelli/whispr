@@ -272,11 +272,9 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:cen
     catch { say(b, 'Copie l’adresse de la page'); }
   }
 
-  // Vraie démo au micro, voir demo.js. À activer pour tout le monde après un essai réussi sur Mac.
-  if (new URLSearchParams(location.search).has('essai')) {
-    window.demo = { key, bar, bars, show, hint: $('hint'), tryIt: $('try'), stopSimulation, mobile };
-    import('./demo.js');
-  }
+  // Vraie démo au micro, si le navigateur sait faire tourner le modèle. Voir demo.js.
+  window.demo = { key, bar, bars, show, hint: $('hint'), tryIt: $('try'), stopSimulation, mobile };
+  import('./demo.js').catch(() => {}); // sinon, la simulation reste
 }
 </script>
 </body>
