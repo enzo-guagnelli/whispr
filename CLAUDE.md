@@ -20,3 +20,4 @@ App de dictée vocale pour Mac. Tout tourne en local, gratuitement. Le mot d'ord
 - Signature locale, sans compte développeur Apple. L'exigence de signature ne porte que sur l'identifiant `perso.whispr.mac`, pour garder les accords Micro et Accessibilité entre deux versions.
 - Diffuser la version compilée par GitHub : une app compilée sur un Mac personnel garde le nom de la session dans ses chemins.
 - Fenêtre d'installation du DMG : `dmg/reglages.py` (dmgbuild). Seulement les deux icônes, sans texte ni image de fond.
+- Mises à jour : `Updater.swift` lit `version.json` (`{"version": "1.1", "sha256": "…"}`) sur le site, à côté de `Whispr.dmg`. Publier les deux ensemble, sinon l'installation est refusée. `WHISPR_UPDATES=file:///dossier/` permet d'essayer en local.

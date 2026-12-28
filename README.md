@@ -40,6 +40,8 @@ La fenêtre a trois onglets, et une roue dentée pour les réglages. L'interface
 3. L'app corrige les mots ajoutés dans les réglages, même s'ils sont mal orthographiés mais se prononcent pareil.
 4. Elle colle le texte au curseur, puis remet dans le presse-papiers ce qui s'y trouvait.
 
+Quand une nouvelle version sort, un bouton **Update** apparaît dans la fenêtre. Pour le savoir, l'app consulte un petit fichier sur le site, sans rien envoyer.
+
 Pour une réunion, le son est transcrit au fur et à mesure, puis un petit modèle de texte rédige les notes, toujours sur le Mac. Il est téléchargé à la première réunion. Le son n'est pas gardé.
 
 ## Les choix
@@ -74,6 +76,7 @@ L'app est en SwiftUI et AppKit. Les modèles tournent avec [MLX](https://github.
 | `Corrector.swift` | Corrige les mots mal reconnus |
 | `Meetings.swift`, `MeetingRecorder.swift` | Enregistre une réunion, micro et son du Mac, et la transcrit par morceaux |
 | `Writer.swift` | Rédige les notes d'une réunion |
+| `Updater.swift` | Cherche et installe les nouvelles versions |
 | `Views.swift`, `Overlay.swift` | La fenêtre et la barre de dictée |
 
 Pour compiler, avec Xcode 26.4 ou plus :

@@ -43,6 +43,7 @@ private struct Label: View {
 /// Bouton en relief : la face s'enfonce au clic.
 private struct ReliefButton: ButtonStyle {
     var primary = true
+    var compact = false
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
@@ -50,8 +51,8 @@ private struct ReliefButton: ButtonStyle {
         configuration.label
             .font(.inter(13, .medium))
             .foregroundStyle(primary ? .white : Theme.ink)
-            .padding(.horizontal, 14)
-            .frame(height: 32)
+            .padding(.horizontal, compact ? 10 : 14)
+            .frame(height: compact ? 24 : 32)
             .background(shape.fill(primary ? Theme.orange : Theme.card))
             .overlay(shape.strokeBorder(Theme.line, lineWidth: primary ? 0 : 1))
             .offset(y: configuration.isPressed ? 3 : 0)
@@ -170,6 +171,7 @@ struct MainView: View {
                 }
             }
             Spacer(minLength: 0)
+            UpdateButton(meetings: meetings)
             tab(.settings) { Image(systemName: "gearshape").font(.system(size: 15, weight: .medium)) }
                 .help("Settings")
                 .accessibilityLabel("Settings")
@@ -192,6 +194,22 @@ struct MainView: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(page == item ? .isSelected : [])
+    }
+}
+
+/// N'apparaît que si une nouvelle version existe.
+private struct UpdateButton: View {
+    @ObservedObject var updater = Updater.shared
+    @ObservedObject var meetings: Meetings
+    var body: some View {
+        switch updater.state {
+        case .none: EmptyView()
+        case .installing: Tag("Updating…")
+        case .available, .failed:
+            Button(updater.state == .failed ? "Retry update" : "Update") { updater.install() }
+                .buttonStyle(ReliefButton(compact: true))
+                .disabled(meetings.recordingID != nil)
+        }
     }
 }
 
@@ -595,7 +613,7 @@ private struct SettingsPage: View {
                     .toggleStyle(.switch)
                 }
                 .padding(.top, 14)
-                Text("Whispr \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")")
+                Text("Whispr \(Updater.currentVersion)")
                     .font(.inter(12)).foregroundStyle(Theme.soft).padding(.top, 4)
             }
             .padding(.bottom, 28)

@@ -51,6 +51,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         }
         Store.shared.prepareModel()
         Meetings.shared.resume()
+        Updater.shared.start()
         atLogin ? hideFromDock() : showWindow()
     }
 

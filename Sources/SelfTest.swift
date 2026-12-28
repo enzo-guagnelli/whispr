@@ -117,6 +117,8 @@ struct SelfTest {
             "calage": filled.count == 6_000 && filled[1] == 1 && filled[2] == 0 && filled[5_000] == 1,
             "statistiques": Stats.shared.words == 4 && Stats.shared.streak() == 2,
             "notes": notes == Writer.Notes(title: "Budget 2027", body: "On garde le budget.\n## Key points\n- Rien"),
+            "versions": Updater.isNewer("1.10", than: "1.9") && Updater.isNewer("1.1", than: "1.0.7")
+                && !Updater.isNewer("1.1", than: "1.1") && !Updater.isNewer("1.0.9", than: "1.1"),
             "parties": Writer.parts(of: "aaa\nbbb\nccc", length: 8) == ["aaa\nbbb", "ccc"],
         ]
         for (name, passed) in results where !passed { print("ÉCHEC réunion : \(name)") }
