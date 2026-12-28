@@ -16,6 +16,7 @@ struct SelfTest {
 
     func run() async -> Bool {
         var passed = checkCorrector()
+        passed = checkShortcuts() && passed
         do {
             try drawPages()
             passed = try await checkModels() && passed
@@ -42,6 +43,29 @@ struct SelfTest {
             if result != expected { print("ÉCHEC mots : « \(result) » au lieu de « \(expected) »"); passed = false }
         }
         print("Correction des mots : \(passed ? "OK" : "ÉCHEC")")
+        return passed
+    }
+
+    private func checkShortcuts() -> Bool {
+        func keys(_ codes: Int64...) -> Shortcut { Shortcut(keys: codes.map { .init(code: $0, name: "\($0)") }) }
+        // 63 : fn, 59 : ⌃ gauche, 35 : P, 37 : L, 8 : C. Un nombre négatif est un relâchement.
+        let cases: [(Shortcut, [Int64], [ShortcutTracker.Change])] = [
+            (keys(63), [63, -63], [.down, .up]),
+            (keys(63), [63, 8, -8, -63, 63], [.down, .interrupted, .none, .none, .down]),
+            (keys(63), [63, 59, -59, -63], [.down, .interrupted, .none, .none]),
+            (keys(63, 59), [63, 59, -59, 59, -63], [.none, .down, .up, .down, .up]),
+            (keys(63, 35, 37), [63, 35, 37, -35, -37, -63], [.none, .none, .down, .up, .none, .none]),
+            (keys(63, 59), [8, -8, 59, 63], [.none, .none, .none, .down]),
+        ]
+        var passed = keys(63, 35, 37).isAllowed && !keys(35, 37).isAllowed && !keys(55, 8).isAllowed
+        let old = Data(#"{"keyCode":63,"modifiers":0,"label":"fn"}"#.utf8)
+        passed = (try? JSONDecoder().decode(Shortcut.self, from: old))?.label == "fn" && passed
+        for (index, (shortcut, events, expected)) in cases.enumerated() {
+            var tracker = ShortcutTracker()
+            let result = events.map { $0 > 0 ? tracker.press($0, shortcut) : tracker.release(-$0) }
+            if result != expected { print("ÉCHEC raccourci \(index) : \(result)"); passed = false }
+        }
+        print("Raccourcis : \(passed ? "OK" : "ÉCHEC")")
         return passed
     }
 

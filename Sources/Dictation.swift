@@ -30,7 +30,7 @@ final class Dictation {
         }
         hotkey.onDown = { [weak self] in self?.keyDown() }
         hotkey.onUp = { [weak self] in self?.keyUp() }
-        hotkey.onOtherKey = { [weak self] in
+        hotkey.onInterrupted = { [weak self] in
             guard let self, phase == .recording, !handsFree else { return }
             cancel()
         }

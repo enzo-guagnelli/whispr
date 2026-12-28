@@ -19,7 +19,7 @@ Il faut un Mac à puce Apple (M1 ou plus récent) sous macOS 14 ou plus.
 - **Appuyer deux fois** : parler sans tenir la touche ; un appui de plus termine.
 - **Échap** : annuler.
 
-La touche se change dans la page Raccourci.
+La touche se change dans la page Raccourci. On peut aussi y choisir plusieurs touches à presser ensemble.
 
 ## Modifier
 

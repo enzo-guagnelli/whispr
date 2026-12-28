@@ -158,25 +158,29 @@ private struct HistoryPage: View {
 private struct ShortcutPage: View {
     @ObservedObject var store: Store
     @State private var monitor: Any?
-    @State private var heldModifier: Int64?
+    @State private var pressed: [Shortcut.Key] = []
     @State private var hint = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Card {
-                HStack {
-                    Text("Touche de dictée")
-                    Spacer()
-                    Button(monitor == nil ? store.shortcut.label : "Appuie sur une touche…") {
-                        monitor == nil ? listen() : stop()
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Text("Raccourci de dictée")
+                        Spacer()
+                        Button(buttonTitle) { monitor == nil ? listen() : stop() }
+                            .controlSize(.large)
                     }
-                    .controlSize(.large)
+                    Text("Clique, puis presse une touche, ou plusieurs ensemble.")
+                        .font(.caption).foregroundStyle(.secondary)
                 }
             }
-            if !hint.isEmpty { Text(hint).foregroundStyle(.secondary) }
+            if !hint.isEmpty {
+                Text(hint).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
             VStack(alignment: .leading, spacing: 8) {
-                Text("**Maintiens** la touche pour dicter une phrase, puis relâche.")
-                Text("**Appuie deux fois** pour parler sans tenir la touche. Appuie encore une fois pour finir.")
+                Text("**Maintiens** le raccourci pour dicter une phrase, puis relâche.")
+                Text("**Appuie deux fois** pour parler sans rien tenir. Appuie encore une fois pour finir.")
                 Text("**Échap** annule la dictée.")
             }
             .foregroundStyle(.secondary)
@@ -190,11 +194,16 @@ private struct ShortcutPage: View {
         .onDisappear(perform: stop)
     }
 
+    private var buttonTitle: String {
+        if monitor == nil { return store.shortcut.label }
+        return pressed.isEmpty ? "Presse tes touches…" : Shortcut(keys: pressed).label
+    }
+
     private func listen() {
         hint = ""
-        heldModifier = nil
+        pressed = []
         Dictation.shared.hotkey.paused = true
-        monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .flagsChanged]) { event in
+        monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .keyUp, .flagsChanged]) { event in
             capture(event)
             return nil
         }
@@ -206,25 +215,35 @@ private struct ShortcutPage: View {
         Dictation.shared.hotkey.paused = false
     }
 
+    /// Ajoute chaque touche pressée ; le premier relâchement valide l'ensemble.
     private func capture(_ event: NSEvent) {
         let code = Int64(event.keyCode)
         if event.type == .flagsChanged {
             guard let key = Shortcut.modifierKeys[code] else { return }
-            if UInt64(event.modifierFlags.rawValue) & key.bit != 0 {
-                heldModifier = code
-            } else if heldModifier == code {
-                store.shortcut = Shortcut(keyCode: code, label: key.name)
-                stop()
-            }
-            return
+            UInt64(event.modifierFlags.rawValue) & key.bit != 0 ? add(code, key.name) : validate()
+        } else if event.type == .keyUp {
+            validate()
+        } else if code == 53 {
+            stop()
+        } else if !event.isARepeat {
+            let character = event.characters(byApplyingModifiers: [])?.uppercased() ?? ""
+            add(code, Shortcut.functionKeys[code] ?? (code == 49 ? "Espace" : character.isEmpty ? "Touche \(code)" : character))
         }
-        heldModifier = nil
-        if code == 53 { return stop() }
-        if let shortcut = Shortcut(event: event) {
+    }
+
+    private func add(_ code: Int64, _ name: String) {
+        if !pressed.contains(where: { $0.code == code }) { pressed.append(.init(code: code, name: name)) }
+    }
+
+    private func validate() {
+        guard !pressed.isEmpty else { return }
+        let shortcut = Shortcut(keys: pressed)
+        pressed = []
+        if shortcut.isAllowed {
             store.shortcut = shortcut
             stop()
         } else {
-            hint = "Cette touche sert à écrire. Choisis ⌘, ⌥, ⌃, fn, une touche F1 à F20, ou une combinaison avec ⌥ ou ⌃."
+            hint = "\(shortcut.label) sert déjà à écrire ou à d'autres raccourcis. Ajoute fn, ⌥ ou ⌃ avec."
         }
     }
 }
