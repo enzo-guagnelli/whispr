@@ -7,7 +7,7 @@ App de dictée vocale pour le Mac d'Enzo (MacBook Pro M4, 16 Go). Tout tourne en
 - 4 pages : Historique, Raccourci, Mots (vide au départ), Modèle. Pas de réunions ni de rendez-vous.
 - Cohere Transcribe 2 Nano par défaut, Whisper Turbo au choix. Pas de réécriture par IA dans la première version.
 - Maintenir ou double appui, Échap annule, barre en bas de l'écran qui suit les fréquences de la voix.
-- Barre : gris translucide avec flou, bouts ronds, environ 56 × 24, 9 traits de 2 points. Pas de durée ni de coins carrés, Enzo les a rejetés.
+- Barre : gris translucide avec flou, bouts ronds, environ 56 × 24, 9 traits de 2,5 points aux bouts bien ronds. Pas de durée ni de coins carrés, Enzo les a rejetés.
 - Le raccourci accepte une ou plusieurs touches pressées ensemble ; fn seule doit marcher.
 - Logo W blanc sur noir, sans autre couleur.
 - Fenêtre : même style que le site (Inter, blanc cassé, orange #ff5c00, boutons en relief), menu en haut. Enzo la trouvait trop « Apple » avec une barre latérale.

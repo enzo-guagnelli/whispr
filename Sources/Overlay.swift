@@ -62,7 +62,7 @@ struct OverlayView: View {
     var body: some View {
         content
             .foregroundStyle(.white)
-            .padding(.horizontal, 9)
+            .padding(.horizontal, 8.5)
             .frame(height: 24)
             // Le voile gris garde les traits blancs lisibles, même devant une page blanche.
             .background(Capsule().fill(Color(white: 0.25).opacity(0.6)))
@@ -74,11 +74,13 @@ struct OverlayView: View {
     @ViewBuilder private var content: some View {
         switch model.content {
         case .listening(let levels):
-            HStack(spacing: 2.5) {
+            HStack(spacing: 2) {
                 ForEach(levels.indices, id: \.self) { i in
-                    Capsule().frame(width: 2, height: 4 + 10 * CGFloat(levels[i]))
+                    Capsule(style: .circular).frame(width: 2.5, height: 4 + 10 * CGFloat(levels[i]))
                 }
             }
+            // Largeur en points entiers : les traits tombent pile sur les pixels et leurs bouts ronds restent nets.
+            .frame(width: 39, alignment: .leading)
             .animation(.easeOut(duration: 0.1), value: levels)
         case .thinking:
             TimelineView(.animation) { timeline in
