@@ -60,7 +60,7 @@ jobs:
 
       - name: Tester
         run: |
-          VOICE=$(say -v '?' | awk '/fr_FR/ {print $1; exit}')
+          VOICE=$(say -v '?' | awk -F' +fr_FR' '/fr_FR/ {print $1; exit}')
           say -v "$VOICE" -o build/voix.aiff "Bonjour, je voudrais déplacer la réunion de demain à quinze heures, merci beaucoup."
           build/Whispr.app/Contents/MacOS/Whispr --selftest build/voix.aiff build/captures
 

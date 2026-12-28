@@ -69,8 +69,8 @@ final class Recorder: @unchecked Sendable {
             }
             guard let data = converted.floatChannelData?[0], converted.frameLength > 0 else { return }
             let recent = lock.withLock {
-                samples.append(contentsOf: UnsafeBufferPointer(start: data, count: Int(converted.frameLength)))
-                return Array(samples.suffix(Spectrum.size))
+                self.samples.append(contentsOf: UnsafeBufferPointer(start: data, count: Int(converted.frameLength)))
+                return Array(self.samples.suffix(Spectrum.size))
             }
             let levels = spectrum.levels(recent)
             let send = onLevels

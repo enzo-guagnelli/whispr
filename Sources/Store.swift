@@ -22,8 +22,8 @@ enum ModelChoice: String, CaseIterable, Identifiable {
     /// Mémoire mesurée pendant une dictée (voir SelfTest).
     var memory: String {
         switch self {
-        case .nano: "0,8 Go"
-        case .whisper: "1,2 Go"
+        case .nano: "0,6 Go"
+        case .whisper: "1,6 Go"
         }
     }
 
