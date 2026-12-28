@@ -2,24 +2,28 @@ import MLX
 import MLXAudioCore
 import SwiftUI
 
-/// Contrôle lancé par GitHub à chaque version : `Whispr --selftest voix.aiff dossier`.
-/// Vérifie la correction des mots, dessine les pages et transcrit un son avec les deux modèles.
+/// Contrôle de chaque version : `Whispr --selftest voix.aiff reunion.aiff dossier`.
+/// Vérifie la correction des mots, dessine les pages, transcrit un son avec les deux modèles et rédige les notes d'une réunion.
+/// Travaille dans un dossier temporaire : l'historique, les mots et les réunions du Mac ne sont pas touchés.
 @MainActor
 struct SelfTest {
-    let audio: URL, output: URL
+    let audio: URL, meeting: URL, output: URL
 
     init?(_ arguments: [String]) {
-        guard arguments.count == 4, arguments[1] == "--selftest" else { return nil }
+        guard arguments.count == 5, arguments[1] == "--selftest" else { return nil }
         audio = URL(fileURLWithPath: arguments[2])
-        output = URL(fileURLWithPath: arguments[3], isDirectory: true)
+        meeting = URL(fileURLWithPath: arguments[3])
+        output = URL(fileURLWithPath: arguments[4], isDirectory: true)
     }
 
     func run() async -> Bool {
         var passed = checkCorrector()
         passed = checkShortcuts() && passed
+        passed = checkMeetingParts() && passed
         do {
             try drawPages()
             passed = try await checkModels() && passed
+            passed = try await checkMeeting() && passed
         } catch {
             print("ÉCHEC \(error)")
             passed = false
@@ -88,12 +92,102 @@ struct SelfTest {
         return passed
     }
 
+    /// Coupes, calage des sources, statistiques et lecture des notes, sans modèle.
+    private func checkMeetingParts() -> Bool {
+        let rate = MeetingRecorder.rate
+        // 70 s de bruit, avec un silence à 20 s et un autre à 45 s.
+        let sound = (0..<70 * rate).map { i -> Float in
+            let second = Double(i) / Double(rate)
+            return (20..<20.5).contains(second) || (45..<45.5).contains(second) ? 0 : Float.random(in: -0.1...0.1)
+        }
+        let chunks = MeetingRecorder.split(sound)
+        var track = AudioTrack()
+        track.append([1, 1], at: 0)
+        track.append([1], at: 5_000)
+        let filled = track.take(6_000)
+
+        let today = Date()
+        Stats.shared.add("un deux trois !", seconds: 1, date: today)
+        Stats.shared.add("quatre", seconds: 1, date: today.addingTimeInterval(-86_400))
+        let notes = Writer.parse("<think>\n</think>\n# **Budget 2027.**\nOn garde le **budget**.\n## Key points\n- Rien")
+
+        let results = [
+            "coupes": chunks.count == 3 && abs(chunks[1].start - 20.25) < 0.3 && abs(chunks[2].start - 45.25) < 0.3
+                && chunks.reduce(0) { $0 + $1.samples.count } == sound.count,
+            "calage": filled.count == 6_000 && filled[1] == 1 && filled[2] == 0 && filled[5_000] == 1,
+            "statistiques": Stats.shared.words == 4 && Stats.shared.streak() == 2,
+            "notes": notes == Writer.Notes(title: "Budget 2027", body: "On garde le budget.\n## Key points\n- Rien"),
+            "parties": Writer.parts(of: "aaa\nbbb\nccc", length: 8) == ["aaa\nbbb", "ccc"],
+        ]
+        for (name, passed) in results where !passed { print("ÉCHEC réunion : \(name)") }
+        print("Réunion, calculs : \(results.values.allSatisfy { $0 } ? "OK" : "ÉCHEC")")
+        return results.values.allSatisfy { $0 }
+    }
+
+    private func checkMeeting() async throws -> Bool {
+        let samples = try loadAudioArray(from: meeting, sampleRate: 16_000).1.asArray(Float.self)
+        var start = Date()
+        var lines: [String] = []
+        for chunk in MeetingRecorder.split(samples) where Voice.isPresent(in: chunk.samples) {
+            lines.append(try await Engine.shared.transcribe(chunk.samples, with: .nano, verbatim: true))
+        }
+        print("Réunion de \(samples.count / 16_000) s, transcrite en \(String(format: "%.1f", Date().timeIntervalSince(start))) s")
+        print(lines.map { "→ \($0)" }.joined(separator: "\n"))
+        _ = try await Writer.shared.download()
+        Memory.peakMemory = 0
+        start = Date()
+        let notes = try await Writer.shared.notes(for: lines.joined(separator: "\n"))
+        print("""
+            Notes en \(String(format: "%.1f", Date().timeIntervalSince(start))) s, pic \(Memory.peakMemory / 1_000_000) Mo, \
+            puis \(Memory.activeMemory / 1_000_000) Mo
+            # \(notes.title)
+            \(notes.body)
+            """)
+        let passed = !notes.title.isEmpty && notes.body.contains("- ")
+        if !passed { print("ÉCHEC notes incomplètes") }
+        return passed
+    }
+
+    /// Des exemples inventés, pour que les captures montrent l'app remplie.
+    private func addExamples() {
+        let now = Date()
+        for (index, text) in [
+            "Je pars maintenant, je suis là dans dix minutes.",
+            "Penser à acheter du café, des citrons et du papier cadeau.",
+            "Bonjour Camille, merci pour ton message. On se voit jeudi à 14 heures ?",
+        ].enumerated() { Store.shared.add(text, seconds: Double(3 + index)) }
+        Store.shared.words = ["Maëlys", "Kubernetes", "Figma"]
+        for day in 0..<12 where day != 6 {
+            let text = Array(repeating: "mot", count: 120 + day * 53 % 340).joined(separator: " ")
+            Stats.shared.add(text, seconds: 60, date: now.addingTimeInterval(-86_400 * Double(day)))
+        }
+        Meetings.shared.add(Meeting(date: now.addingTimeInterval(-90_000), duration: 1_510, title: "Choix du local", lines: [.init(start: 0, text: "Bonjour.")], notes: "Rien."))
+        Meetings.shared.add(Meeting(
+            date: now.addingTimeInterval(-7_200), duration: 2_340, title: "Lancement du site",
+            lines: [.init(start: 0, text: "Bonjour à tous, on commence par le site.")],
+            notes: """
+                Le site est prêt et sera mis en ligne jeudi, après une dernière relecture.
+                ## Key points
+                - La page d'accueil est validée.
+                - Les photos arrivent mercredi.
+                ## Next steps
+                - Léa relit les textes avant mercredi soir.
+                - Tom met le site en ligne jeudi matin.
+                """))
+    }
+
     private func drawPages() throws {
         try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
+        addExamples()
         for page in Page.allCases {
             Navigation.shared.page = page
+            Navigation.shared.meeting = nil
             try draw(MainView(), "\(page)", NSSize(width: 780, height: 580))
         }
+        Navigation.shared.page = .meetings
+        Navigation.shared.meeting = Meetings.shared.all.first?.id
+        try draw(MainView(), "meeting", NSSize(width: 780, height: 580))
+        Navigation.shared.meeting = nil
         timePageChanges()
         let model = Overlay.Model()
         model.content = .listening([0.3, 0.6, 1, 0.7, 0.9, 0.5, 0.7, 0.4, 0.2])

@@ -5,19 +5,21 @@ struct Shortcut: Codable, Equatable {
     struct Key: Codable, Equatable {
         let code: Int64
         let name: String
+        /// Le nom vient du code quand c'est possible : un réglage ancien peut contenir un nom en français.
+        var label: String { Shortcut.modifierKeys[code]?.name ?? (code == 49 ? "Space" : name) }
     }
 
     let keys: [Key]
-    var label: String { keys.map(\.name).joined(separator: " + ") }
+    var label: String { keys.map(\.label).joined(separator: " + ") }
 
-    static let rightCommand = Shortcut(keys: [Key(code: 54, name: "⌘ droite")])
+    static let rightCommand = Shortcut(keys: [Key(code: 54, name: "⌘ right")])
 
     /// Touches de modification : nom affiché et bit qui dit si elles sont enfoncées.
     static let modifierKeys: [Int64: (name: String, bit: UInt64)] = [
-        54: ("⌘ droite", 0x10), 55: ("⌘ gauche", 0x08),
-        61: ("⌥ droite", 0x40), 58: ("⌥ gauche", 0x20),
-        62: ("⌃ droite", 0x2000), 59: ("⌃ gauche", 0x01),
-        60: ("⇧ droite", 0x04), 56: ("⇧ gauche", 0x02),
+        54: ("⌘ right", 0x10), 55: ("⌘ left", 0x08),
+        61: ("⌥ right", 0x40), 58: ("⌥ left", 0x20),
+        62: ("⌃ right", 0x2000), 59: ("⌃ left", 0x01),
+        60: ("⇧ right", 0x04), 56: ("⇧ left", 0x02),
         63: ("fn", 0x800000),
     ]
     static let functionKeys: [Int64: String] = [

@@ -30,7 +30,8 @@ actor Engine {
         _ = try await model(choice, onProgress, onDownloaded)
     }
 
-    func transcribe(_ samples: [Float], with choice: ModelChoice) async throws -> String {
+    /// `verbatim` garde les hésitations, pour la transcription brute des réunions.
+    func transcribe(_ samples: [Float], with choice: ModelChoice, verbatim: Bool = false) async throws -> String {
         let current = try await model(choice)
         defer { Memory.clearCache() }
         let audio = MLXArray(samples)
@@ -39,7 +40,7 @@ actor Engine {
             text = try cohere.generate(
                 audio: audio,
                 generationParameters: STTGenerateParameters(maxTokens: 1024, language: "auto"),
-                options: CohereTranscribe2Options(transcriptMode: .clean)
+                options: CohereTranscribe2Options(transcriptMode: verbatim ? .verbatim : .clean)
             ).text
         } else {
             text = current.model.generate(audio: audio).text

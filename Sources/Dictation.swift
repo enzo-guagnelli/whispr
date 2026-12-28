@@ -72,14 +72,14 @@ final class Dictation {
     private func start() {
         guard Store.shared.micAllowed else {
             Permissions.askMicrophone()
-            return overlay.flash("Autorise le micro pour dicter")
+            return overlay.flash("Allow the microphone")
         }
         switch Store.shared.modelState {
         case .downloading(let fraction):
-            return overlay.flash("Modèle en téléchargement : \(Int(fraction * 100)) %")
+            return overlay.flash("Downloading model: \(Int(fraction * 100))%")
         case .failed:
             Store.shared.prepareModel()
-            return overlay.flash("Modèle indisponible, nouvel essai…")
+            return overlay.flash("Retrying…")
         case .loading, .ready:
             break
         }
@@ -128,35 +128,25 @@ final class Dictation {
         Task {
             let samples = await recorder.finish()
             guard session == current else { return }
-            guard Self.containsVoice(samples) else {
+            guard Voice.isPresent(in: samples) else {
                 phase = .idle
-                return overlay.flash("Rien entendu")
+                return overlay.flash("Nothing heard")
             }
             do {
                 let raw = try await Engine.shared.transcribe(samples, with: choice)
                 guard session == current else { return }
                 let text = Corrector.apply(Store.shared.words, to: raw)
                 phase = .idle
-                guard !text.isEmpty else { return overlay.flash("Rien entendu") }
+                guard !text.isEmpty else { return overlay.flash("Nothing heard") }
                 overlay.hide()
-                Store.shared.add(text)
+                Store.shared.add(text, seconds: Double(samples.count) / 16_000)
                 Paster.paste(text)
             } catch {
                 guard session == current else { return }
                 phase = .idle
-                overlay.flash("La transcription a échoué")
+                overlay.flash("Transcription failed")
                 NSLog("Transcription : \(error)")
             }
-        }
-    }
-
-    /// Évite que le modèle invente une phrase à partir d'un silence.
-    private static func containsVoice(_ samples: [Float]) -> Bool {
-        let frame = 1_600
-        guard samples.count >= 2 * frame else { return false }
-        return stride(from: 0, to: samples.count - frame, by: frame).contains { start in
-            let energy = samples[start..<start + frame].reduce(Float(0)) { $0 + $1 * $1 }
-            return (energy / Float(frame)).squareRoot() > 0.003
         }
     }
 }

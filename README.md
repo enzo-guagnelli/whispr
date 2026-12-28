@@ -6,7 +6,7 @@
 
 Whispr est une app de dictée vocale pour Mac. Elle est gratuite et marche dans toutes les apps : mails, messages, notes, navigateur. La reconnaissance de la voix se fait entièrement sur le Mac : aucun compte, aucun abonnement, et la voix ne part pas sur Internet.
 
-[**Télécharger pour Mac**](https://getwhispr.vercel.app/Whispr.dmg) · [Voir le site](https://getwhispr.vercel.app)
+[**Télécharger pour Mac**](https://getwhispr.vercel.app)
 
 ## Installer
 
@@ -26,19 +26,21 @@ Au premier lancement, Whispr télécharge son modèle de reconnaissance vocale (
 | Appuyer deux fois | Parler sans tenir la touche ; un appui de plus termine |
 | **Échap** | Annuler |
 
-La fenêtre a quatre pages :
+La fenêtre a trois onglets, et une roue dentée pour les réglages. L'interface est en anglais, mais Whispr écrit dans la langue parlée.
 
-- **Historique** : les dernières dictées, à copier ou à supprimer.
-- **Raccourci** : la touche de dictée, ou plusieurs touches pressées ensemble.
-- **Mots** : les noms propres et les mots rares que l'app doit corriger.
-- **Modèle** : le choix entre deux modèles de reconnaissance vocale.
+- **History** : les dernières dictées, à copier ou à supprimer.
+- **Meetings** : enregistre une réunion, puis donne la transcription brute et des notes propres, avec un titre, les points importants et la suite à donner. Avec macOS 14.4 ou plus, Whispr entend aussi les autres participants d'un appel. Préviens-les avant d'enregistrer.
+- **Stats** : les mots dictés, le temps gagné et le temps passé en réunion.
+- **Settings** : la touche de dictée, les mots que l'app doit corriger, et le modèle.
 
 ## Comment ça marche
 
 1. Whispr enregistre le micro tant que la touche est tenue.
 2. Un modèle d'intelligence artificielle, qui tourne sur la puce du Mac, transforme le son en texte. Il ajoute la ponctuation et enlève les « euh ».
-3. L'app corrige les mots de la page Mots, même s'ils sont mal orthographiés mais se prononcent pareil.
+3. L'app corrige les mots ajoutés dans les réglages, même s'ils sont mal orthographiés mais se prononcent pareil.
 4. Elle colle le texte au curseur, puis remet dans le presse-papiers ce qui s'y trouvait.
+
+Pour une réunion, le son est transcrit au fur et à mesure, puis un petit modèle de texte rédige les notes, toujours sur le Mac. Il est téléchargé à la première réunion. Le son n'est pas gardé.
 
 ## Les choix
 
@@ -51,9 +53,9 @@ La fenêtre a quatre pages :
   | Whisper Large v3 Turbo | 0,8 s | 1,6 Go |
 
 - **Une app Mac native**, en Swift, plutôt qu'une page web déguisée en app.
-- **Peu de fonctions.** Pas de réécriture automatique ni de comptes rendus de réunion : seulement la dictée.
+- **Peu de fonctions.** La dictée et les réunions, avec le moins de texte possible à l'écran.
 
-**Limites connues.** L'app n'a été essayée que sur un seul Mac. Le modèle peut se tromper sur des noms propres : la page Mots sert à ça.
+**Limites connues.** L'app n'a été essayée que sur un seul Mac. Le modèle peut se tromper sur des noms propres : la liste Words, dans les réglages, sert à ça.
 
 ## Comment elle a été faite
 
@@ -70,6 +72,8 @@ L'app est en SwiftUI et AppKit. Les modèles tournent avec [MLX](https://github.
 | `Recorder.swift` | Enregistre le micro et mesure les fréquences de la voix |
 | `Engine.swift` | Télécharge et fait tourner les modèles |
 | `Corrector.swift` | Corrige les mots mal reconnus |
+| `Meetings.swift`, `MeetingRecorder.swift` | Enregistre une réunion, micro et son du Mac, et la transcrit par morceaux |
+| `Writer.swift` | Rédige les notes d'une réunion |
 | `Views.swift`, `Overlay.swift` | La fenêtre et la barre de dictée |
 
 Pour compiler, avec Xcode 26.4 ou plus :
@@ -80,7 +84,7 @@ xcodegen generate
 open Whispr.xcodeproj
 ```
 
-Chaque envoi sur `main` compile l'app sur un Mac de GitHub, la teste, puis publie une nouvelle version.
+Le workflow `build.yml`, lancé à la main, compile l'app sur un Mac de GitHub, la teste, puis publie une version.
 
 ## Crédits
 
@@ -88,8 +92,9 @@ Chaque envoi sur `main` compile l'app sur un Mac de GitHub, la teste, puis publi
 |---|---|
 | [Cohere Transcribe 2 Nano](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano), [converti pour MLX](https://huggingface.co/nativ-community/cohere-transcribe-2.0-nano-8bit) | Apache 2.0 |
 | [Whisper Large v3 Turbo](https://huggingface.co/openai/whisper-large-v3-turbo), d'OpenAI | MIT |
-| [mlx-audio-swift](https://github.com/Blaizzy/mlx-audio-swift) et [mlx-swift](https://github.com/ml-explore/mlx-swift) | MIT |
-| [swift-huggingface](https://github.com/huggingface/swift-huggingface) | Apache 2.0 |
+| [Qwen3.5 4B](https://huggingface.co/Qwen/Qwen3.5-4B), [converti pour MLX](https://huggingface.co/mlx-community/Qwen3.5-4B-4bit) | Apache 2.0 |
+| [mlx-audio-swift](https://github.com/Blaizzy/mlx-audio-swift) et [mlx-swift](https://github.com/ml-explore/mlx-swift), [mlx-swift-lm](https://github.com/ml-explore/mlx-swift-lm) | MIT |
+| [swift-huggingface](https://github.com/huggingface/swift-huggingface) et [swift-transformers](https://github.com/huggingface/swift-transformers) | Apache 2.0 |
 | Police [Inter](https://rsms.me/inter/) | SIL Open Font License 1.1 |
 
 Whispr n'est lié à aucune de ces organisations.

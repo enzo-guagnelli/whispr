@@ -14,16 +14,16 @@ enum ModelChoice: String, CaseIterable, Identifiable {
 
     var detail: String {
         switch self {
-        case .nano: "Conseillé. Enlève les « euh » et les répétitions."
-        case .whisper: "Mot à mot, dans presque toutes les langues."
+        case .nano: "Recommended"
+        case .whisper: "Most languages"
         }
     }
 
     /// Mémoire mesurée pendant une dictée (voir SelfTest).
     var memory: String {
         switch self {
-        case .nano: "0,6 Go"
-        case .whisper: "1,6 Go"
+        case .nano: "0.6 GB"
+        case .whisper: "1.6 GB"
         }
     }
 
@@ -46,13 +46,21 @@ struct Transcript: Codable, Identifiable {
 }
 
 enum AppFolder {
+    /// Le contrôle automatique travaille dans son propre dossier, jamais sur les vraies données.
+    static let isTest = CommandLine.arguments.contains("--selftest")
+    static let defaults = isTest ? UserDefaults(suiteName: "perso.whispr.test")! : .standard
+    private static let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        .appendingPathComponent("Whispr", isDirectory: true)
     static let root: URL = {
-        let url = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Whispr", isDirectory: true)
+        let url = isTest
+            ? FileManager.default.temporaryDirectory.appendingPathComponent("Whispr-\(UUID().uuidString)", isDirectory: true)
+            : support
         try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         return url
     }()
-    static let models = root.appendingPathComponent("Models", isDirectory: true)
+    static let models = support.appendingPathComponent("Models", isDirectory: true)
+    static let meetings = root.appendingPathComponent("Meetings", isDirectory: true)
+    static let stats = root.appendingPathComponent("stats.json")
     static let history = root.appendingPathComponent("historique.json")
 }
 
@@ -61,7 +69,7 @@ enum AppFolder {
 final class Store: ObservableObject {
     static let shared = Store()
     private static let historyLimit = 200
-    private let defaults = UserDefaults.standard
+    private let defaults = AppFolder.defaults
 
     @Published var shortcut: Shortcut { didSet { save(shortcut, "shortcut") } }
     @Published var words: [String] { didSet { defaults.set(words, forKey: "words") } }
@@ -93,7 +101,8 @@ final class Store: ObservableObject {
 
     // MARK: Historique
 
-    func add(_ text: String) {
+    func add(_ text: String, seconds: TimeInterval) {
+        Stats.shared.add(text, seconds: seconds)
         history.insert(Transcript(text: text), at: 0)
         history = Array(history.prefix(Self.historyLimit))
         saveHistory()

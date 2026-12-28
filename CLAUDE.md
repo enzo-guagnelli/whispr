@@ -1,9 +1,10 @@
 # Whispr
 
-App de dictée vocale pour Mac. Tout tourne en local, gratuitement. Le mot d'ordre : hyper simple. L'interface et la documentation sont en français.
+App de dictée vocale pour Mac. Tout tourne en local, gratuitement. Le mot d'ordre : hyper simple. La documentation est en français ; l'interface est en anglais, avec le moins de mots possible.
 
 ## Produit
-- 4 pages : Historique, Raccourci, Mots (vide au départ), Modèle. Pas de réunions, pas de réécriture par IA.
+- 3 onglets au plus : History, Meetings, Stats. Une roue dentée ouvre Settings (raccourci, mots, modèle). Pas de phrases d'explication dans la fenêtre.
+- Réunions : transcription brute et notes propres, avec titre et date. Pas de réécriture des dictées ni des mails.
 - Cohere Transcribe 2 Nano par défaut, Whisper Turbo au choix.
 - Maintenir ou double appui, Échap annule. Le raccourci accepte une ou plusieurs touches pressées ensemble ; fn seule doit marcher.
 - Barre de dictée : gris translucide avec flou, bouts ronds, environ 56 × 24, 9 traits de 2,5 points aux bouts bien ronds qui suivent les fréquences de la voix. Pas de durée.
@@ -11,8 +12,9 @@ App de dictée vocale pour Mac. Tout tourne en local, gratuitement. Le mot d'ord
 
 ## Technique
 - Swift natif, macOS 14+. Le projet Xcode est généré par XcodeGen depuis `project.yml` : ne pas le versionner.
-- Le code ne se compile que sur un Mac. `.github/workflows/build.yml` compile, teste (`--selftest`) et publie `Whispr.dmg`. Regrouper les changements : une compilation prend plusieurs minutes.
+- Le code ne se compile que sur un Mac. Compiler et tester (`--selftest`) d'abord sur un vrai Mac ; `.github/workflows/build.yml` ne se lance qu'à la main. Monter `MARKETING_VERSION` dans `project.yml` à chaque version.
 - Cohere n'accepte pas de liste de mots : `Corrector.swift` corrige le texte après la transcription.
+- Réunions : `MeetingRecorder.swift` mélange le micro et le son du Mac, coupe dans les silences et transcrit au fil de l'eau ; `Writer.swift` ne charge le modèle de texte que pour rédiger. Sans l'accord « Enregistrement audio du système », macOS donne du silence sans erreur.
 - Le modèle Whisper doit être au format `.safetensors` ; la version `-q4` en `.npz` ne se charge pas.
 - Les appels système lents (accord Micro, ouverture au démarrage) se font hors du fil principal, sinon la fenêtre saccade.
 - Signature locale, sans compte développeur Apple. L'exigence de signature ne porte que sur l'identifiant `perso.whispr.mac`, pour garder les accords Micro et Accessibilité entre deux versions.

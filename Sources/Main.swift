@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 
 @main
@@ -18,7 +19,9 @@ enum Main {
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuDelegate {
     private var statusItem: NSStatusItem!
-    private let loginItem = NSMenuItem(title: "Ouvrir au démarrage du Mac", action: #selector(toggleLogin), keyEquivalent: "")
+    private let loginItem = NSMenuItem(title: "Open at login", action: #selector(toggleLogin), keyEquivalent: "")
+    private let meetingItem = NSMenuItem(title: "", action: #selector(toggleMeeting), keyEquivalent: "")
+    private var recordingObserver: AnyCancellable?
     private lazy var window: NSWindow = {
         let window = NSWindow(contentViewController: NSHostingController(rootView: MainView()))
         window.title = "Whispr"
@@ -47,6 +50,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             MainActor.assumeIsolated { Permissions.refreshIfMissing() }
         }
         Store.shared.prepareModel()
+        Meetings.shared.resume()
         atLogin ? hideFromDock() : showWindow()
     }
 
@@ -55,6 +59,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
         showWindow()
         return false
+    }
+
+    /// Quitter pendant une réunion : on transcrit d'abord ce qui vient d'être dit.
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard Meetings.shared.recordingID != nil else { return .terminateNow }
+        Task {
+            await Meetings.shared.stop(writesNotes: false)
+            sender.reply(toApplicationShouldTerminate: true)
+        }
+        return .terminateLater
     }
 
     /// Fenêtre fermée : Whispr reste actif dans la barre des menus, sans icône dans le Dock.
@@ -70,7 +84,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
     @objc private func toggleLogin() { Store.shared.setOpensAtLogin(!Store.shared.opensAtLogin) }
 
+    @objc private func toggleMeeting() { Meetings.shared.toggle() }
+
     func menuWillOpen(_ menu: NSMenu) {
+        meetingItem.title = Meetings.shared.recordingID == nil ? "Start meeting" : "Stop meeting"
         loginItem.state = Store.shared.opensAtLogin ? .on : .off
         Store.shared.refreshLogin()
     }
@@ -87,12 +104,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         statusItem.button?.image = image
         statusItem.button?.setAccessibilityLabel("Whispr")
 
+        // Le logo passe en orange pendant l'enregistrement d'une réunion.
+        recordingObserver = Meetings.shared.$recordingID.sink { [weak self] id in
+            self?.statusItem.button?.contentTintColor = id == nil ? nil : NSColor(srgbRed: 1, green: 0.36, blue: 0, alpha: 1)
+        }
+
         let menu = NSMenu()
         menu.delegate = self
-        let open = NSMenuItem(title: "Ouvrir Whispr", action: #selector(showWindow), keyEquivalent: "")
-        for item in [open, loginItem] { item.target = self }
-        menu.items = [open, loginItem, .separator(),
-                      NSMenuItem(title: "Quitter Whispr", action: #selector(NSApplication.terminate), keyEquivalent: "q")]
+        let open = NSMenuItem(title: "Open Whispr", action: #selector(showWindow), keyEquivalent: "")
+        for item in [open, meetingItem, loginItem] { item.target = self }
+        menu.items = [open, meetingItem, loginItem, .separator(),
+                      NSMenuItem(title: "Quit Whispr", action: #selector(NSApplication.terminate), keyEquivalent: "q")]
         statusItem.menu = menu
     }
 
@@ -107,18 +129,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         let main = NSMenu()
         main.items = [
             submenu("Whispr", [
-                NSMenuItem(title: "Masquer Whispr", action: #selector(NSApplication.hide), keyEquivalent: "h"),
-                NSMenuItem(title: "Quitter Whispr", action: #selector(NSApplication.terminate), keyEquivalent: "q"),
+                NSMenuItem(title: "Hide Whispr", action: #selector(NSApplication.hide), keyEquivalent: "h"),
+                NSMenuItem(title: "Quit Whispr", action: #selector(NSApplication.terminate), keyEquivalent: "q"),
             ]),
-            submenu("Édition", [
-                NSMenuItem(title: "Annuler", action: Selector(("undo:")), keyEquivalent: "z"),
-                NSMenuItem(title: "Couper", action: #selector(NSText.cut), keyEquivalent: "x"),
-                NSMenuItem(title: "Copier", action: #selector(NSText.copy(_:)), keyEquivalent: "c"),
-                NSMenuItem(title: "Coller", action: #selector(NSText.paste), keyEquivalent: "v"),
-                NSMenuItem(title: "Tout sélectionner", action: #selector(NSText.selectAll), keyEquivalent: "a"),
+            submenu("Edit", [
+                NSMenuItem(title: "Undo", action: Selector(("undo:")), keyEquivalent: "z"),
+                NSMenuItem(title: "Cut", action: #selector(NSText.cut), keyEquivalent: "x"),
+                NSMenuItem(title: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c"),
+                NSMenuItem(title: "Paste", action: #selector(NSText.paste), keyEquivalent: "v"),
+                NSMenuItem(title: "Select All", action: #selector(NSText.selectAll), keyEquivalent: "a"),
             ]),
-            submenu("Fenêtre", [
-                NSMenuItem(title: "Fermer", action: #selector(NSWindow.performClose), keyEquivalent: "w"),
+            submenu("Window", [
+                NSMenuItem(title: "Close", action: #selector(NSWindow.performClose), keyEquivalent: "w"),
             ]),
         ]
         return main

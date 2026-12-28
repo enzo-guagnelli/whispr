@@ -12,8 +12,8 @@ final class Recorder: @unchecked Sendable {
     private var engine: AVAudioEngine?
     private let spectrum = Spectrum()
 
-    private struct NoMicrophone: LocalizedError {
-        var errorDescription: String? { "Aucun micro disponible" }
+    struct NoMicrophone: LocalizedError {
+        var errorDescription: String? { "No microphone" }
     }
 
     func start(onError: @escaping @MainActor @Sendable (String) -> Void) {
@@ -52,24 +52,15 @@ final class Recorder: @unchecked Sendable {
         // Un moteur neuf à chaque dictée suit le micro choisi dans les réglages du Mac.
         let engine = AVAudioEngine()
         let input = engine.inputNode.outputFormat(forBus: 0)
-        let output = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 16_000, channels: 1, interleaved: false)!
-        guard input.sampleRate > 0, input.channelCount > 0,
-              let converter = AVAudioConverter(from: input, to: output) else { throw NoMicrophone() }
+        guard let resampler = Resampler(from: input) else { throw NoMicrophone() }
         self.engine = engine
 
         engine.inputNode.installTap(onBus: 0, bufferSize: 1024, format: input) { [weak self] buffer, _ in
             guard let self else { return }
-            let capacity = AVAudioFrameCount(Double(buffer.frameLength) * 16_000 / input.sampleRate) + 32
-            guard let converted = AVAudioPCMBuffer(pcmFormat: output, frameCapacity: capacity) else { return }
-            var given = false
-            converter.convert(to: converted, error: nil) { _, status in
-                status.pointee = given ? .noDataNow : .haveData
-                defer { given = true }
-                return given ? nil : buffer
-            }
-            guard let data = converted.floatChannelData?[0], converted.frameLength > 0 else { return }
+            let converted = resampler.convert(buffer)
+            guard !converted.isEmpty else { return }
             let recent = lock.withLock {
-                self.samples.append(contentsOf: UnsafeBufferPointer(start: data, count: Int(converted.frameLength)))
+                self.samples.append(contentsOf: converted)
                 return Array(self.samples.suffix(Spectrum.size))
             }
             let levels = spectrum.levels(recent)
