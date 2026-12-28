@@ -67,8 +67,9 @@ final class Store: ObservableObject {
     @Published var words: [String] { didSet { defaults.set(words, forKey: "words") } }
     @Published private(set) var history: [Transcript]
     @Published private(set) var modelState: ModelState = .loading
-    @Published var micAllowed = false
-    @Published var keyboardAllowed = false
+    // Vrais par défaut, pour ne pas afficher la demande d'accord le temps de la première vérification.
+    @Published var micAllowed = true
+    @Published var keyboardAllowed = true
     @Published var model: ModelChoice {
         didSet {
             guard model != oldValue else { return }
@@ -128,22 +129,31 @@ final class Store: ObservableObject {
 
     // MARK: Ouverture au démarrage
 
-    var opensAtLogin: Bool {
-        get { SMAppService.mainApp.status == .enabled }
-        set {
-            objectWillChange.send()
+    /// Lire ou changer ce réglage interroge macOS, ce qui prend du temps : jamais sur le fil de l'interface.
+    @Published private(set) var opensAtLogin = false
+
+    func refreshLogin() {
+        Task.detached {
+            let enabled = SMAppService.mainApp.status == .enabled
+            await MainActor.run { if self.opensAtLogin != enabled { self.opensAtLogin = enabled } }
+        }
+    }
+
+    func setOpensAtLogin(_ enabled: Bool) {
+        opensAtLogin = enabled
+        Task.detached {
             do {
-                if newValue { try SMAppService.mainApp.register() }
-                else { try SMAppService.mainApp.unregister() }
+                if enabled { try SMAppService.mainApp.register() } else { try await SMAppService.mainApp.unregister() }
             } catch { NSLog("Ouverture au démarrage : \(error.localizedDescription)") }
+            await self.refreshLogin()
         }
     }
 
     /// Activé une seule fois, au premier lancement depuis Applications. Ensuite, Enzo décide.
     func enableLoginOnFirstLaunch() {
         guard !defaults.bool(forKey: "loginConfigured"),
-              Bundle.main.bundlePath.hasPrefix("/Applications/") else { return }
+              Bundle.main.bundlePath.hasPrefix("/Applications/") else { return refreshLogin() }
         defaults.set(true, forKey: "loginConfigured")
-        opensAtLogin = true
+        setOpensAtLogin(true)
     }
 }

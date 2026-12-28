@@ -15,7 +15,7 @@ final class Overlay {
     private var hideTimer: Task<Void, Never>?
     private lazy var panel: NSPanel = {
         let panel = NSPanel(
-            contentRect: NSRect(x: 0, y: 0, width: 360, height: 60),
+            contentRect: NSRect(x: 0, y: 0, width: 360, height: 34),
             styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.isOpaque = false
         panel.backgroundColor = .clear
@@ -35,7 +35,7 @@ final class Overlay {
         let mouse = NSEvent.mouseLocation
         let screen = NSScreen.screens.first { $0.frame.contains(mouse) } ?? NSScreen.main
         if let area = screen?.visibleFrame {
-            panel.setFrameOrigin(NSPoint(x: area.midX - panel.frame.width / 2, y: area.minY + 12))
+            panel.setFrameOrigin(NSPoint(x: area.midX - panel.frame.width / 2, y: area.minY + 4))
         }
         panel.orderFrontRegardless()
     }
@@ -43,6 +43,8 @@ final class Overlay {
     func hide() {
         hideTimer?.cancel()
         panel.orderOut(nil)
+        // Arrête l'animation, qui continuerait sinon à tourner derrière une barre invisible.
+        model.content = .message("")
     }
 
     func flash(_ text: String) {
@@ -59,35 +61,55 @@ struct OverlayView: View {
 
     var body: some View {
         content
-            .padding(.horizontal, 16)
-            .frame(height: 36)
-            .background(Capsule().fill(.black))
-            .overlay(Capsule().strokeBorder(.white.opacity(0.18), lineWidth: 1))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 9)
+            .frame(height: 24)
+            // Le voile gris garde les traits blancs lisibles, même devant une page blanche.
+            .background(Capsule().fill(Color(white: 0.25).opacity(0.6)))
+            .background(Blur())
+            .overlay(Capsule().strokeBorder(.white.opacity(0.2), lineWidth: 0.5))
             .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     @ViewBuilder private var content: some View {
         switch model.content {
         case .listening(let levels):
-            HStack(spacing: 3) {
+            HStack(spacing: 2.5) {
                 ForEach(levels.indices, id: \.self) { i in
-                    Capsule().fill(.white).frame(width: 3, height: 4 + 20 * CGFloat(levels[i]))
+                    Capsule().frame(width: 2, height: 4 + 10 * CGFloat(levels[i]))
                 }
             }
             .animation(.easeOut(duration: 0.1), value: levels)
         case .thinking:
             TimelineView(.animation) { timeline in
                 let time = timeline.date.timeIntervalSinceReferenceDate
-                HStack(spacing: 5) {
+                HStack(spacing: 4) {
                     ForEach(0..<3, id: \.self) { i in
-                        Circle().fill(.white).frame(width: 5, height: 5)
+                        Circle().frame(width: 4, height: 4)
                             .opacity(0.35 + 0.65 * max(0, sin(time * 5 - Double(i) * 0.8)))
                     }
                 }
             }
         case .message(let text):
-            Text(text).font(.system(size: 12, weight: .medium)).foregroundStyle(.white).lineLimit(1)
+            Text(text).font(.system(size: 11, weight: .medium)).lineLimit(1)
         }
+    }
+
+    /// Floute ce qui se trouve derrière la barre, dans les autres apps.
+    private struct Blur: NSViewRepresentable {
+        func makeNSView(context: Context) -> NSVisualEffectView {
+            let view = NSVisualEffectView()
+            view.material = .hudWindow
+            view.blendingMode = .behindWindow
+            view.state = .active
+            view.appearance = NSAppearance(named: .darkAqua)
+            view.wantsLayer = true
+            view.layer?.cornerRadius = 12
+            view.layer?.masksToBounds = true
+            return view
+        }
+
+        func updateNSView(_ view: NSVisualEffectView, context: Context) {}
     }
 }
 

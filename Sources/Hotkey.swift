@@ -1,14 +1,18 @@
 import AppKit
 
-/// Une touche seule (⌘ droite, fn…) ou une combinaison (⌥ Espace, F6…).
+/// Une ou plusieurs touches à presser ensemble : fn, ⌃ + ⌥, fn + P + L…
 struct Shortcut: Codable, Equatable {
-    var keyCode: Int64
-    var modifiers: UInt64 = 0
-    var label: String
+    struct Key: Codable, Equatable {
+        let code: Int64
+        let name: String
+    }
 
-    static let rightCommand = Shortcut(keyCode: 54, label: "⌘ droite")
+    let keys: [Key]
+    var label: String { keys.map(\.name).joined(separator: " + ") }
 
-    /// Touches utilisables seules : nom affiché et bit qui dit si elles sont enfoncées.
+    static let rightCommand = Shortcut(keys: [Key(code: 54, name: "⌘ droite")])
+
+    /// Touches de modification : nom affiché et bit qui dit si elles sont enfoncées.
     static let modifierKeys: [Int64: (name: String, bit: UInt64)] = [
         54: ("⌘ droite", 0x10), 55: ("⌘ gauche", 0x08),
         61: ("⌥ droite", 0x40), 58: ("⌥ gauche", 0x20),
@@ -21,51 +25,95 @@ struct Shortcut: Codable, Equatable {
         101: "F9", 109: "F10", 103: "F11", 111: "F12", 105: "F13", 107: "F14", 113: "F15",
         106: "F16", 64: "F17", 79: "F18", 80: "F19", 90: "F20",
     ]
-    static let modifierMask: UInt64 =
-        CGEventFlags.maskCommand.rawValue | CGEventFlags.maskAlternate.rawValue
-        | CGEventFlags.maskControl.rawValue | CGEventFlags.maskShift.rawValue
 
-    var isModifierOnly: Bool { Self.modifierKeys[keyCode] != nil }
+    var modifiers: Set<Int64> { Set(keys.map(\.code)).filter { Self.modifierKeys[$0] != nil } }
+    var otherKeys: Set<Int64> { Set(keys.map(\.code)).subtracting(modifiers) }
 
-    /// Combinaison tapée dans la page Raccourci, ou nil si elle gênerait l'écriture normale.
-    init?(event: NSEvent) {
-        let code = Int64(event.keyCode)
-        let flags = event.modifierFlags
-        let function = Self.functionKeys[code]
-        guard function != nil || flags.contains(.option) || flags.contains(.control) else { return nil }
-        var name = ""
-        if flags.contains(.control) { name += "⌃ " }
-        if flags.contains(.option) { name += "⌥ " }
-        if flags.contains(.shift) { name += "⇧ " }
-        if flags.contains(.command) { name += "⌘ " }
-        let key = event.charactersIgnoringModifiers?.uppercased() ?? ""
-        name += function ?? (code == 49 ? "Espace" : key.isEmpty ? "Touche \(code)" : key)
-        self.init(keyCode: code, modifiers: UInt64(flags.rawValue) & Self.modifierMask, label: name)
+    /// Des lettres seules, ou avec seulement ⌘ ou ⇧, gêneraient l'écriture et les raccourcis des autres apps.
+    var isAllowed: Bool {
+        let letters = otherKeys.filter { Self.functionKeys[$0] == nil }
+        return !keys.isEmpty && (letters.isEmpty || !modifiers.isDisjoint(with: [58, 61, 59, 62, 63]))
     }
 
-    init(keyCode: Int64, modifiers: UInt64 = 0, label: String) {
-        self.keyCode = keyCode
-        self.modifiers = modifiers
-        self.label = label
+    init(keys: [Key]) { self.keys = keys }
+
+    private enum CodingKeys: String, CodingKey { case keys, keyCode, label }
+
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        if let keys = try values.decodeIfPresent([Key].self, forKey: .keys) {
+            self.keys = keys
+        } else {
+            // Réglage de la toute première version, qui n'acceptait qu'une touche.
+            keys = [Key(code: try values.decode(Int64.self, forKey: .keyCode),
+                        name: try values.decode(String.self, forKey: .label))]
+        }
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var values = encoder.container(keyedBy: CodingKeys.self)
+        try values.encode(keys, forKey: .keys)
     }
 }
 
-/// Surveille la touche de dictée et Échap dans toutes les apps. Demande l'accès Accessibilité.
+/// Suit les touches enfoncées et dit quand le raccourci commence, finit ou est interrompu.
+struct ShortcutTracker {
+    enum Change { case none, down, up, interrupted }
+
+    private var modifiers = Set<Int64>()
+    private var others = Set<Int64>()
+    private var isDown = false
+    /// Après une interruption, il faut tout relâcher avant de recommencer.
+    private var blocked = false
+
+    mutating func press(_ code: Int64, _ shortcut: Shortcut) -> Change {
+        let isModifier = Shortcut.modifierKeys[code] != nil
+        let belongs = shortcut.keys.contains { $0.code == code }
+        if isModifier { modifiers.insert(code) } else if belongs { others.insert(code) }
+        if !belongs {
+            // Une autre touche pendant l'appui : c'était un raccourci clavier, pas une dictée.
+            blocked = !modifiers.isEmpty || !others.isEmpty
+            defer { isDown = false }
+            return isDown ? .interrupted : .none
+        }
+        guard !isDown, !blocked, modifiers == shortcut.modifiers, others == shortcut.otherKeys else { return .none }
+        isDown = true
+        return .down
+    }
+
+    mutating func release(_ code: Int64) -> Change {
+        let known = modifiers.remove(code) != nil || others.remove(code) != nil
+        if modifiers.isEmpty, others.isEmpty { blocked = false }
+        guard known, isDown else { return .none }
+        isDown = false
+        return .up
+    }
+
+    /// Une touche ordinaire du raccourci n'est retenue que si ses touches de modification sont tenues.
+    func shouldSwallow(_ code: Int64, _ shortcut: Shortcut) -> Bool {
+        !blocked && shortcut.otherKeys.contains(code) && modifiers == shortcut.modifiers
+    }
+
+    mutating func reset() -> Change {
+        defer { self = ShortcutTracker() }
+        return isDown ? .up : .none
+    }
+}
+
+/// Surveille le raccourci et Échap dans toutes les apps. Demande l'accès Accessibilité.
 @MainActor
 final class Hotkey {
     var onDown: () -> Void = {}
     var onUp: () -> Void = {}
-    /// Une autre touche a été tapée pendant l'appui : c'était un raccourci clavier, pas une dictée.
-    var onOtherKey: () -> Void = {}
+    var onInterrupted: () -> Void = {}
     /// Renvoie vrai si Échap a annulé une dictée ; la touche n'est alors pas transmise à l'app.
     var onEscape: () -> Bool = { false }
-    /// Vrai pendant que la page Raccourci attend une nouvelle touche.
-    var paused = false
+    /// Vrai pendant que la page Raccourci attend de nouvelles touches.
+    var paused = false { didSet { tracker = ShortcutTracker() } }
 
     private var tap: CFMachPort?
-    private var isDown = false
-
-    var isRunning: Bool { tap != nil }
+    private var tracker = ShortcutTracker()
+    private var swallowed = Set<Int64>()
 
     func start() -> Bool {
         if tap != nil { return true }
@@ -90,43 +138,42 @@ final class Hotkey {
     private func handle(_ type: CGEventType, _ event: CGEvent) -> Bool {
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
             if let tap { CGEvent.tapEnable(tap: tap, enable: true) }
-            // Un relâchement a pu être manqué pendant la coupure.
-            if isDown { isDown = false; onUp() }
+            // Des relâchements ont pu être manqués pendant la coupure.
+            notify(tracker.reset())
             return false
         }
         guard !paused else { return false }
         let shortcut = Store.shared.shortcut
         let code = event.getIntegerValueField(.keyboardEventKeycode)
 
-        if type == .keyDown, code == 53 { return onEscape() }
-
-        if shortcut.isModifierOnly {
-            if type == .flagsChanged, code == shortcut.keyCode {
-                let pressed = event.flags.rawValue & Shortcut.modifierKeys[code]!.bit != 0
-                if pressed != isDown {
-                    isDown = pressed
-                    pressed ? onDown() : onUp()
-                }
-            } else if type == .keyDown || (type == .flagsChanged && isDown) {
-                onOtherKey()
-            }
-            return false
-        }
-
-        guard code == shortcut.keyCode else { return false }
         switch type {
+        case .flagsChanged:
+            guard let key = Shortcut.modifierKeys[code] else { return false }
+            let pressed = event.flags.rawValue & key.bit != 0
+            notify(pressed ? tracker.press(code, shortcut) : tracker.release(code))
+            return false
         case .keyDown:
-            if isDown { return true }
-            guard event.flags.rawValue & Shortcut.modifierMask == shortcut.modifiers else { return false }
-            isDown = true
-            onDown()
-            return true
-        case .keyUp where isDown:
-            isDown = false
-            onUp()
-            return true
+            if code == 53, onEscape() { return true }
+            let swallow = swallowed.contains(code) || tracker.shouldSwallow(code, shortcut)
+            if swallow { swallowed.insert(code) }
+            if event.getIntegerValueField(.keyboardEventAutorepeat) == 0 {
+                notify(tracker.press(code, shortcut))
+            }
+            return swallow
+        case .keyUp:
+            notify(tracker.release(code))
+            return swallowed.remove(code) != nil
         default:
             return false
+        }
+    }
+
+    private func notify(_ change: ShortcutTracker.Change) {
+        switch change {
+        case .none: break
+        case .down: onDown()
+        case .up: onUp()
+        case .interrupted: onInterrupted()
         }
     }
 }
