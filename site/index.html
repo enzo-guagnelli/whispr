@@ -11,8 +11,8 @@
 <meta property="og:title" content="Whispr, la dictée vocale gratuite pour Mac">
 <meta property="og:description" content="Maintiens une touche, parle, c’est écrit. À télécharger depuis un Mac.">
 <!-- Adresse remplacée par la vraie au moment de la mise en ligne, voir vercel.json -->
-<meta property="og:url" content="https://whispr-app.vercel.app/">
-<meta property="og:image" content="https://whispr-app.vercel.app/img/apercu.jpg">
+<meta property="og:url" content="https://whispr-mac.vercel.app/">
+<meta property="og:image" content="https://whispr-mac.vercel.app/img/apercu.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Maintiens une touche, parle, c’est écrit. La dictée vocale gratuite pour Mac.">
@@ -53,7 +53,6 @@ h1{font-size:clamp(40px,4.7vw,68px)}
 h1 span{display:block}
 .hero p{margin:22px 0 24px;font-size:clamp(17px,1.4vw,20px);line-height:1.25;color:#4a4a4a}
 .note{text-wrap:balance}
-.note a{white-space:nowrap}
 .hero p.note{margin:14px 0 0;font-size:14px}
 .hero img{position:absolute}
 .mic{width:clamp(150px,18vw,265px);right:9%;top:5%;animation:fl 7s ease-in-out infinite}
@@ -110,8 +109,6 @@ section{isolation:isolate}
 .end h2{font-size:clamp(34px,4.2vw,60px)}
 .end .btn{margin-top:28px}
 .end .note{margin-top:14px;font-size:14px;color:#4a4a4a}
-.open{max-width:520px;margin:30px auto 0;padding:14px 18px;border:1px solid var(--line);border-radius:14px;background:#fff;font-size:14px;color:#444;text-wrap:pretty;scroll-margin-block:40vh}
-.open strong{color:var(--ink);font-weight:600}
 footer{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding:22px var(--g);font-size:14px;color:var(--soft)}
 
 @media(max-width:1000px){.cards{grid-template-columns:1fr 1fr}.demo{grid-template-columns:1fr}#text{min-height:3.4em}}
@@ -143,7 +140,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:cen
     <h1><span>Maintiens une touche,</span> <span>parle, <em>c’est écrit.</em></span></h1>
     <p>La dictée vocale gratuite pour Mac.<br>Sans limite de mots, sans abonnement.</p>
     <a class="btn dl" id="dl2" href="Whispr.dmg" download>Télécharger pour Mac</a>
-    <p class="note need">Mac à puce Apple, macOS 14 ou plus. <a href="#ouvrir">Comment l’ouvrir ?</a></p>
+    <p class="note need">Mac à puce Apple, macOS 14 ou plus</p>
   </div>
 </header>
 
@@ -180,7 +177,6 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:cen
     <h2>Arrête de taper. <em>Parle.</em></h2>
     <a class="btn dl" id="dl3" href="Whispr.dmg" download>Télécharger pour Mac</a>
     <p class="note need">Mac à puce Apple, macOS 14 ou plus</p>
-    <p class="open" id="ouvrir"><strong>Au premier lancement,</strong> ton Mac affiche un avertissement, car l’app n’est pas vérifiée par Apple. Pour l’ouvrir, va dans Réglages Système, Confidentialité et sécurité, puis clique sur « Ouvrir quand même ». Whispr télécharge ensuite son modèle (environ 0,6 Go), puis marche sans Internet.</p>
   </div>
 </section>
 </main>

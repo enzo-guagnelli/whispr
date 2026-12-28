@@ -2,6 +2,6 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "",
-  "buildCommand": "sed -i \"s|whispr-app.vercel.app|${VERCEL_PROJECT_PRODUCTION_URL:-whispr-app.vercel.app}|g\" index.html",
+  "buildCommand": "",
   "outputDirectory": "."
 }
