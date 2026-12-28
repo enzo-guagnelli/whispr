@@ -17,3 +17,4 @@ App de dictée vocale pour le Mac d'Enzo (MacBook Pro M4, 16 Go). Tout tourne en
 - Cohere n'accepte pas de liste de mots : `Corrector.swift` corrige le texte après la transcription.
 - Le modèle Whisper doit être au format `.safetensors` ; la version `-q4` en `.npz` ne se charge pas.
 - Signature locale, sans compte développeur Apple. L'exigence de signature ne porte que sur l'identifiant `perso.whispr.mac`, pour garder les accords Micro et Accessibilité entre deux versions.
+- Une app compilée sur le Mac d'Enzo contient son nom de session dans des chemins `/Users/…`. Avant toute diffusion, le remplacer dans l'exécutable par des « x » de même longueur, re-signer, puis vérifier qu'il reste 0 occurrence. Les versions compilées par GitHub n'ont pas ce problème.
