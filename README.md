@@ -25,3 +25,9 @@ La touche se change dans la page Raccourci.
 
 Chaque envoi sur `main` compile l'app sur un Mac de GitHub, la teste et publie une nouvelle version.
 Pour compiler sur son propre Mac : `brew install xcodegen`, `xcodegen generate`, puis ouvrir `Whispr.xcodeproj`.
+
+## Site
+
+La page de présentation est dans `site/` : un fichier HTML et ses images, sans compilation. Elle est prévue pour Vercel, avec `site` comme dossier racine (« Root Directory »).
+
+Avec un compte Vercel gratuit et un dépôt privé, seuls les commits dont l'auteur est le propriétaire du compte sont mis en ligne. Il faut donc fusionner soi-même les demandes avec « Create a merge commit ».
