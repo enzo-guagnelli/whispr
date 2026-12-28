@@ -133,8 +133,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:cen
   <a class="logo" href="#haut" aria-label="Whispr, haut de page"><svg aria-hidden="true"><use href="#w"/></svg></a>
   <a class="opt" href="#demo">Démo</a>
   <a class="opt" href="#fonctionnement">Fonctionnement</a>
-  <!-- Quand l'app sera prête : remplacer les boutons .dl par des liens <a class="btn"> vers le fichier. -->
-  <button class="btn dl" id="dl1" type="button">Télécharger</button>
+  <a class="btn dl" id="dl1" href="Whispr.dmg" download>Télécharger</a>
 </nav>
 
 <header class="hero" id="haut">
@@ -143,7 +142,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:cen
   <div>
     <h1><span>Maintiens une touche,</span> <span>parle, <em>c’est écrit.</em></span></h1>
     <p>La dictée vocale gratuite pour Mac.<br>Sans limite de mots, sans abonnement.</p>
-    <button class="btn dl" id="dl2" type="button">Télécharger pour Mac</button>
+    <a class="btn dl" id="dl2" href="Whispr.dmg" download>Télécharger pour Mac</a>
     <p class="note need">Mac à puce Apple, macOS 14 ou plus. <a href="#ouvrir">Comment l’ouvrir ?</a></p>
   </div>
 </header>
@@ -179,7 +178,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:cen
   <div class="wrap">
     <img src="img/micro.webp" alt="">
     <h2>Arrête de taper. <em>Parle.</em></h2>
-    <button class="btn dl" id="dl3" type="button">Télécharger pour Mac</button>
+    <a class="btn dl" id="dl3" href="Whispr.dmg" download>Télécharger pour Mac</a>
     <p class="note need">Mac à puce Apple, macOS 14 ou plus</p>
     <p class="open" id="ouvrir"><strong>Au premier lancement,</strong> ton Mac affiche un avertissement, car l’app n’est pas vérifiée par Apple. Pour l’ouvrir, va dans Réglages Système, Confidentialité et sécurité, puis clique sur « Ouvrir quand même ». Whispr télécharge ensuite son modèle (environ 0,6 Go), puis marche sans Internet.</p>
   </div>
@@ -258,7 +257,7 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:cen
   document.querySelectorAll('.dl').forEach(b => {
     if (mobile) b.textContent = b.id === 'dl1' ? 'Envoyer le lien' : 'Envoyer le lien à mon Mac';
     labels.set(b, b.textContent);
-    b.addEventListener('click', () => mobile ? share(b) : say(b, 'Bientôt disponible')); // pas encore de fichier à télécharger
+    if (mobile) b.addEventListener('click', e => { e.preventDefault(); share(b); });
   });
   if (mobile) document.querySelectorAll('.need').forEach(p => p.textContent = 'Whispr s’installe sur un Mac. Ouvre cette page depuis le tien.');
 
