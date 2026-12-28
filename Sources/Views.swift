@@ -100,13 +100,20 @@ enum Page: String, CaseIterable, Identifiable {
     }
 }
 
+@MainActor
+final class Navigation: ObservableObject {
+    static let shared = Navigation()
+    @Published var page = Page.history
+}
+
 struct MainView: View {
     @ObservedObject var store = Store.shared
-    @State var page: Page = .history
+    @ObservedObject var navigation = Navigation.shared
+    private var page: Page { navigation.page }
 
     var body: some View {
         VStack(spacing: 0) {
-            navigation
+            menu
             Theme.line.frame(height: 1)
             VStack(alignment: .leading, spacing: 18) {
                 VStack(alignment: .leading, spacing: 8) {
@@ -115,12 +122,14 @@ struct MainView: View {
                 }
                 .padding(.bottom, 4)
                 if !store.micAllowed || !store.keyboardAllowed { PermissionsCard(store: store) }
-                switch page {
-                case .history: HistoryPage(store: store)
-                case .shortcut: ShortcutPage(store: store)
-                case .words: WordsPage(store: store)
-                case .model: ModelPage(store: store)
+                // Les quatre pages restent prêtes : en changer ne fait que montrer l'une et cacher les autres.
+                ZStack(alignment: .topLeading) {
+                    visible(.history) { HistoryPage(store: store) }
+                    visible(.shortcut) { ShortcutPage(store: store, isVisible: page == .shortcut) }
+                    visible(.words) { WordsPage(store: store, isVisible: page == .words) }
+                    visible(.model) { ModelPage(store: store) }
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
             .padding(.top, 34)
             .padding(.horizontal, 28)
@@ -133,11 +142,18 @@ struct MainView: View {
         .tint(Theme.orange)
     }
 
-    private var navigation: some View {
+    private func visible(_ item: Page, @ViewBuilder _ content: () -> some View) -> some View {
+        content()
+            .opacity(page == item ? 1 : 0)
+            .allowsHitTesting(page == item)
+            .accessibilityHidden(page != item)
+    }
+
+    private var menu: some View {
         HStack(spacing: 24) {
             LogoShape().fill(Theme.ink).frame(width: 20, height: 20).accessibilityHidden(true)
             ForEach(Page.allCases) { item in
-                Button { page = item } label: {
+                Button { navigation.page = item } label: {
                     Text(item.rawValue)
                         .font(.inter(14, .medium))
                         .foregroundStyle(page == item ? Theme.ink : Theme.soft)
@@ -271,6 +287,7 @@ private struct KeyCap: View {
 
 private struct ShortcutPage: View {
     @ObservedObject var store: Store
+    let isVisible: Bool
     @State private var monitor: Any?
     @State private var pressed: [Shortcut.Key] = []
     @State private var hint = ""
@@ -310,6 +327,7 @@ private struct ShortcutPage: View {
                 .toggleStyle(.switch)
             }
         }
+        .onChange(of: isVisible) { stop() }
         .onDisappear(perform: stop)
     }
 
@@ -398,6 +416,7 @@ private struct FlowLayout: Layout {
 
 private struct WordsPage: View {
     @ObservedObject var store: Store
+    let isVisible: Bool
     @State private var word = ""
 
     var body: some View {
@@ -410,6 +429,7 @@ private struct WordsPage: View {
                     .background(RoundedRectangle(cornerRadius: 8).fill(Theme.card))
                     .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Theme.line))
                     .onSubmit(add)
+                    .disabled(!isVisible)
                 Button("Ajouter", action: add).buttonStyle(ReliefButton()).disabled(cleaned.isEmpty)
             }
             ScrollView {

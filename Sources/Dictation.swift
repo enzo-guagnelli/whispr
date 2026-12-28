@@ -164,12 +164,22 @@ final class Dictation {
 @MainActor
 enum Permissions {
     static func refresh() {
-        let store = Store.shared
-        let mic = AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
-        // La touche ne marche que si la surveillance du clavier a vraiment démarré.
-        let keyboard = AXIsProcessTrusted() && Dictation.shared.hotkey.start()
-        if store.micAllowed != mic { store.micAllowed = mic }
-        if store.keyboardAllowed != keyboard { store.keyboardAllowed = keyboard }
+        // Lire l'accord Micro bloque une quinzaine de millisecondes : on le fait hors du fil de l'interface.
+        Task.detached {
+            let mic = AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
+            let trusted = AXIsProcessTrusted()
+            await MainActor.run {
+                let store = Store.shared
+                // La touche ne marche que si la surveillance du clavier a vraiment démarré.
+                let keyboard = trusted && Dictation.shared.hotkey.start()
+                if store.micAllowed != mic { store.micAllowed = mic }
+                if store.keyboardAllowed != keyboard { store.keyboardAllowed = keyboard }
+            }
+        }
+    }
+
+    static func refreshIfMissing() {
+        if !Store.shared.micAllowed || !Store.shared.keyboardAllowed { refresh() }
     }
 
     static func askMicrophone() {

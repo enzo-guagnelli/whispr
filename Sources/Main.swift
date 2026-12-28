@@ -44,11 +44,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         Permissions.refresh()
         // Les accords se donnent dans Réglages Système : on regarde régulièrement s'ils sont arrivés.
         Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { _ in
-            MainActor.assumeIsolated { Permissions.refresh() }
+            MainActor.assumeIsolated { Permissions.refreshIfMissing() }
         }
         Store.shared.prepareModel()
         atLogin ? hideFromDock() : showWindow()
     }
+
+    func applicationDidBecomeActive(_ notification: Notification) { Permissions.refresh() }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
         showWindow()

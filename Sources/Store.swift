@@ -67,8 +67,9 @@ final class Store: ObservableObject {
     @Published var words: [String] { didSet { defaults.set(words, forKey: "words") } }
     @Published private(set) var history: [Transcript]
     @Published private(set) var modelState: ModelState = .loading
-    @Published var micAllowed = false
-    @Published var keyboardAllowed = false
+    // Vrais par défaut, pour ne pas afficher la demande d'accord le temps de la première vérification.
+    @Published var micAllowed = true
+    @Published var keyboardAllowed = true
     @Published var model: ModelChoice {
         didSet {
             guard model != oldValue else { return }
