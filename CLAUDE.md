@@ -3,7 +3,7 @@
 App de dictée vocale pour le Mac d'Enzo (MacBook Pro M4, 16 Go). Tout tourne en local, gratuitement. Le mot d'ordre : hyper simple. Écrire l'interface et les réponses en français.
 
 ## Décisions d'Enzo
-- Nom affiché : Whispr (le dépôt s’appelle encore `wispr`).
+- Nom affiché : Whispr, comme le dépôt GitHub.
 - 4 pages : Historique, Raccourci, Mots (vide au départ), Modèle. Pas de réunions ni de rendez-vous.
 - Cohere Transcribe 2 Nano par défaut, Whisper Turbo au choix. Pas de réécriture par IA dans la première version.
 - Maintenir ou double appui, Échap annule, barre en bas de l'écran qui suit les fréquences de la voix.
