@@ -102,5 +102,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v1.0.${{ github.run_number }}" build/Whispr.dmg --target "$GITHUB_SHA" \
+          gh release create "v1.0.${{ github.run_number }}" build/Whispr.dmg build/captures/history.png --target "$GITHUB_SHA" \
             --title "Whispr 1.0.${{ github.run_number }}" --notes "Ouvre Whispr.dmg, puis glisse Whispr dans Applications."
