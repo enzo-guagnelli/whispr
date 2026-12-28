@@ -6,9 +6,7 @@
 
 Whispr est une app de dictée vocale pour Mac. Elle est gratuite et marche dans toutes les apps : mails, messages, notes, navigateur. La reconnaissance de la voix se fait entièrement sur le Mac : aucun compte, aucun abonnement, et la voix ne part pas sur Internet.
 
-[**Télécharger pour Mac**](../../releases/latest/download/Whispr.dmg)
-
-![La fenêtre de Whispr, page Historique](docs/historique.png)
+[**Télécharger pour Mac**](https://getwhispr.vercel.app/Whispr.dmg) · [Voir le site](https://getwhispr.vercel.app)
 
 ## Installer
 
