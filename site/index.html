@@ -182,6 +182,9 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:cen
 </main>
 <footer><a class="logo" href="#haut" aria-label="Whispr, haut de page"><svg aria-hidden="true"><use href="#w"/></svg></a><span>Dictée vocale pour Mac</span></footer>
 
+<!-- Mesure d'audience Vercel, sans cookie. L'offre gratuite ne compte que des pages : un téléchargement est compté comme la page /telechargement. -->
+<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+<script defer src="/_vercel/insights/script.js"></script>
 <script>
 {
   const $ = id => document.getElementById(id);
@@ -253,7 +256,10 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:cen
   document.querySelectorAll('.dl').forEach(b => {
     if (mobile) b.textContent = b.id === 'dl1' ? 'Envoyer le lien' : 'Envoyer le lien à mon Mac';
     labels.set(b, b.textContent);
-    if (mobile) b.addEventListener('click', e => { e.preventDefault(); share(b); });
+    b.addEventListener('click', e => {
+      if (mobile) { e.preventDefault(); share(b); }
+      else va('pageview', { route: '/telechargement', path: '/telechargement' }); // compte le téléchargement
+    });
   });
   if (mobile) document.querySelectorAll('.need').forEach(p => p.textContent = 'Whispr s’installe sur un Mac. Ouvre cette page depuis le tien.');
 
