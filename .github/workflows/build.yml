@@ -3,7 +3,7 @@ name: Whispr
 on:
   push:
     branches: [main]
-    paths-ignore: ["**.md", "site/**"]
+    paths-ignore: ["**.md", "site/**", "docs/**"]
   workflow_dispatch:
 
 permissions:
@@ -62,6 +62,21 @@ jobs:
         run: |
           VOICE=$(say -v '?' | awk -F' +fr_FR' '/fr_FR/ {print $1; exit}')
           say -v "$VOICE" -o build/voix.aiff "Bonjour, je voudrais déplacer la réunion de demain à quinze heures, merci beaucoup."
+          # Des exemples, pour que les captures montrent l'app remplie. Jamais sur un Mac personnel :
+          # cela remplacerait son historique et ses mots.
+          [ "$GITHUB_ACTIONS" = true ] || exit 1
+          mkdir -p ~/Library/Application\ Support/Whispr
+          python3 - <<'E'
+          import json, os, time, uuid
+          textes = ["Bonjour Camille, merci pour ton message. On se voit jeudi à 14 heures ?",
+                    "Idée pour ce week-end : une rando le matin, puis un ciné s'il pleut.",
+                    "Penser à acheter du café, des citrons et du papier cadeau.",
+                    "Je pars maintenant, je suis là dans dix minutes."]
+          maintenant = time.time() - 978307200
+          json.dump([{"id": str(uuid.uuid4()).upper(), "date": maintenant - 5400 * i, "text": t} for i, t in enumerate(textes)],
+                    open(os.path.expanduser("~/Library/Application Support/Whispr/historique.json"), "w"))
+          E
+          defaults write perso.whispr.mac words -array Maëlys Kubernetes "Plougastel-Daoulas" Figma
           build/Whispr.app/Contents/MacOS/Whispr --selftest build/voix.aiff build/captures
 
       - uses: actions/upload-artifact@v4

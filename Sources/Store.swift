@@ -149,7 +149,7 @@ final class Store: ObservableObject {
         }
     }
 
-    /// Activé une seule fois, au premier lancement depuis Applications. Ensuite, Enzo décide.
+    /// Activé une seule fois, au premier lancement depuis Applications. Ensuite, l'utilisateur décide.
     func enableLoginOnFirstLaunch() {
         guard !defaults.bool(forKey: "loginConfigured"),
               Bundle.main.bundlePath.hasPrefix("/Applications/") else { return refreshLogin() }
