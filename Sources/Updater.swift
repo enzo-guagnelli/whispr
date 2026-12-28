@@ -62,8 +62,11 @@ final class Updater: ObservableObject {
         Task {
             do {
                 try await Self.replace(app, with: release, from: Self.site.appendingPathComponent("Whispr.dmg"))
-                // Une réunion a pu commencer pendant le téléchargement : la nouvelle version s'ouvrira après.
-                guard Meetings.shared.recordingID == nil else { return }
+                // Une réunion a pu commencer pendant le téléchargement : on ne la coupe pas, et le bouton reste là pour plus tard.
+                guard Meetings.shared.recordingID == nil else {
+                    state = .available
+                    return
+                }
                 try Self.relaunch(app)
             } catch {
                 NSLog("Mise à jour : \(error)")

@@ -111,12 +111,17 @@ struct SelfTest {
         Stats.shared.add("quatre", seconds: 1, date: today.addingTimeInterval(-86_400))
         let notes = Writer.parse("<think>\n</think>\n# **Budget 2027.**\nOn garde le **budget**.\n## Key points\n- Rien")
 
+        let withoutSteps = Writer.parse("# Musée\nUne visite.\n## Key points\n- Billet à douze euros\n\n## Next steps\n- Aucun.")
+        let shortStep = Writer.parse("# Appel\nUn point.\n## Next steps\n- Appeler Léa")
+
         let results = [
             "coupes": chunks.count == 3 && abs(chunks[1].start - 20.25) < 0.3 && abs(chunks[2].start - 45.25) < 0.3
                 && chunks.reduce(0) { $0 + $1.samples.count } == sound.count,
             "calage": filled.count == 6_000 && filled[1] == 1 && filled[2] == 0 && filled[5_000] == 1,
             "statistiques": Stats.shared.words == 4 && Stats.shared.streak() == 2,
             "notes": notes == Writer.Notes(title: "Budget 2027", body: "On garde le budget.\n## Key points\n- Rien"),
+            "notes sans suite": withoutSteps.body == "Une visite.\n## Key points\n- Billet à douze euros"
+                && shortStep.body.hasSuffix("- Appeler Léa"),
             "versions": Updater.isNewer("1.10", than: "1.9") && Updater.isNewer("1.1", than: "1.0.7")
                 && !Updater.isNewer("1.1", than: "1.1") && !Updater.isNewer("1.0.9", than: "1.1"),
             "parties": Writer.parts(of: "aaa\nbbb\nccc", length: 8) == ["aaa\nbbb", "ccc"],
@@ -139,8 +144,11 @@ struct SelfTest {
         Memory.peakMemory = 0
         start = Date()
         let notes = try await Writer.shared.notes(for: lines.joined(separator: "\n"))
+        let elapsed = Date().timeIntervalSince(start)
+        // Le modèle est retiré de la mémoire juste après la réponse.
+        try await Task.sleep(for: .seconds(1))
         print("""
-            Notes en \(String(format: "%.1f", Date().timeIntervalSince(start))) s, pic \(Memory.peakMemory / 1_000_000) Mo, \
+            Notes en \(String(format: "%.1f", elapsed)) s, pic \(Memory.peakMemory / 1_000_000) Mo, \
             puis \(Memory.activeMemory / 1_000_000) Mo
             # \(notes.title)
             \(notes.body)

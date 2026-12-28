@@ -61,7 +61,7 @@ actor Writer {
     private func ask(_ model: ModelContainer, _ instructions: String, _ text: String) async throws -> String {
         let session = ChatSession(
             model, instructions: instructions,
-            generateParameters: GenerateParameters(maxTokens: 2_000, temperature: 0.2, topP: 0.9),
+            generateParameters: GenerateParameters(maxTokens: 2_000, temperature: 0),
             additionalContext: ["enable_thinking": false])
         return try await session.respond(to: "Transcript:\n\n\(text)")
     }
@@ -70,18 +70,20 @@ actor Writer {
         """
         You turn the transcript of a meeting into clean, short notes. Write the notes in \(language), \
         but keep the two headings below in English.
-        Only use what is said in the transcript. Never invent a name, a number, a date or a decision. \
+        Only use what is said in the transcript. Never invent a name, a number, a date or a decision, \
+        and never give someone a task that another person took.
         The transcript comes from speech recognition: fix obvious recognition mistakes and skip small talk.
         Answer with exactly this format and nothing else:
 
         # Title of the meeting, 2 to 6 words
         What the meeting was about and what came out of it, in 1 to 3 sentences.
         ## Key points
-        - One short sentence per point
+        - One short sentence per fact or decision, without the tasks
         ## Next steps
-        - Who does what, and when if it was said
+        - One task per line, with who does it and when if it was said
 
-        Leave out "Next steps" if nobody agreed to do anything.
+        If it is not clear who does a task, write only the task.
+        If nobody agreed to do anything, stop after "Key points".
         """
     }
 
@@ -112,6 +114,11 @@ actor Writer {
         if let first = lines.first, first.hasPrefix("# ") {
             title = first.dropFirst(2).trimmingCharacters(in: CharacterSet(charactersIn: " *\"."))
             lines.removeFirst()
+        }
+        // « Next steps » suivi d'un seul mot, comme « Aucun » : la section ne sert à rien.
+        if let last = lines.lastIndex(where: { $0.hasPrefix("## Next") }) {
+            let items = lines[(last + 1)...].filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+            if items.count <= 1, items.allSatisfy({ $0.split(separator: " ").count <= 2 }) { lines.removeSubrange(last...) }
         }
         let body = lines.joined(separator: "\n").replacingOccurrences(of: "**", with: "")
         return Notes(title: title, body: body.trimmingCharacters(in: .whitespacesAndNewlines))
