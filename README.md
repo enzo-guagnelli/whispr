@@ -25,11 +25,3 @@ La touche se change dans la page Raccourci. On peut aussi y choisir plusieurs to
 
 Chaque envoi sur `main` compile l'app sur un Mac de GitHub, la teste et publie une nouvelle version.
 Pour compiler sur son propre Mac : `brew install xcodegen`, `xcodegen generate`, puis ouvrir `Whispr.xcodeproj`.
-
-## Site
-
-La page de présentation est dans `site/` : un fichier HTML et ses images, sans compilation. Elle est prévue pour Vercel, avec `site` comme dossier racine (« Root Directory »).
-
-Avec un compte Vercel gratuit et un dépôt privé, seuls les commits dont l'auteur est le propriétaire du compte sont mis en ligne. Il faut donc fusionner soi-même les demandes avec « Create a merge commit ».
-
-La vraie démo au micro (`site/demo.js`, `site/demo-worker.js`) fait tourner Cohere Transcribe 2 Nano dans le navigateur. Elle n'a pas encore été essayée avec le vrai modèle : elle ne s'affiche qu'en ajoutant `?essai` à l'adresse. Sinon, la page montre une simulation.
