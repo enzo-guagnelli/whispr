@@ -90,7 +90,7 @@ final class Dictation {
         handsFree = false
         pressedAt = Date()
         overlay.show(.listening(Array(repeating: 0, count: Recorder.bandCount)))
-        recorder.start(preferMac: Store.shared.usesMacMicrophone) { [weak self] message in
+        recorder.start { [weak self] message in
             guard let self, session == current else { return }
             cancel()
             overlay.flash(message)

@@ -73,7 +73,8 @@ L'app est en SwiftUI et AppKit. Les modèles tournent avec [MLX](https://github.
 |---|---|
 | `Dictation.swift` | Relie la touche, le micro, le modèle et le collage |
 | `Hotkey.swift` | Détecte le raccourci dans toutes les apps |
-| `Recorder.swift` | Enregistre le micro et mesure les fréquences de la voix |
+| `Microphone.swift` | Ouvre le micro du Mac |
+| `Recorder.swift` | Enregistre la voix et mesure les fréquences de la voix |
 | `Engine.swift` | Télécharge et fait tourner les modèles |
 | `Corrector.swift` | Corrige les mots mal reconnus |
 | `Meetings.swift`, `MeetingRecorder.swift` | Enregistre une réunion, micro et son du Mac, et la transcrit par morceaux |

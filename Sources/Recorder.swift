@@ -16,11 +16,11 @@ final class Recorder: @unchecked Sendable {
         var errorDescription: String? { "No microphone" }
     }
 
-    func start(preferMac: Bool, onError: @escaping @MainActor @Sendable (String) -> Void) {
+    func start(onError: @escaping @MainActor @Sendable (String) -> Void) {
         queue.async { [self] in
             stopMicrophone()
             lock.withLock { samples = [] }
-            do { try startMicrophone(preferMac: preferMac) } catch {
+            do { try startMicrophone() } catch {
                 let message = error.localizedDescription
                 Task { @MainActor in onError(message) }
             }
@@ -46,10 +46,10 @@ final class Recorder: @unchecked Sendable {
         microphone = nil
     }
 
-    private func startMicrophone(preferMac: Bool) throws {
+    private func startMicrophone() throws {
         let start = Date()
         var received = 0, drawn = 0
-        microphone = try Microphone.start(preferMac: preferMac) { [weak self] new in
+        microphone = try Microphone.start { [weak self] new in
             guard let self else { return }
             if received == 0 { NSLog("Micro prêt en %.0f ms", Date().timeIntervalSince(start) * 1_000) }
             received += new.count

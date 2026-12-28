@@ -27,9 +27,9 @@ final class Microphone {
         self.resampler = resampler
     }
 
-    /// Démarre le micro du Mac, ou celui des réglages s'il est préféré ou si le premier ne marche pas.
-    static func start(preferMac: Bool, onAudio: @escaping ([Float]) -> Void) throws -> Microphone {
-        if preferMac, !isLidClosed, let device = macMicrophone,
+    /// Démarre le micro du Mac, ou celui choisi dans macOS si le premier manque ou si le capot est fermé.
+    static func start(onAudio: @escaping ([Float]) -> Void) throws -> Microphone {
+        if !isLidClosed, let device = macMicrophone,
            let microphone = try? open(device, onAudio) { return microphone }
         guard let device = defaultMicrophone else { throw Recorder.NoMicrophone() }
         return try open(device, onAudio)
