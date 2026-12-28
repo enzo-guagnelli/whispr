@@ -14,6 +14,7 @@ App de dictée vocale pour Mac. Tout tourne en local, gratuitement. Le mot d'ord
 - Swift natif, macOS 14+. Le projet Xcode est généré par XcodeGen depuis `project.yml` : ne pas le versionner.
 - Le code ne se compile que sur un Mac. Compiler et tester (`--selftest`) d'abord sur un vrai Mac ; `.github/workflows/build.yml` ne se lance qu'à la main. Monter `MARKETING_VERSION` dans `project.yml` à chaque version.
 - Cohere n'accepte pas de liste de mots : `Corrector.swift` corrige le texte après la transcription.
+- Dictée : `Microphone.swift` ouvre le micro du Mac par Core Audio, même avec des AirPods (ils mettent 1 à 2 s à écouter) ; réglage « Always use Mac microphone ». Les réunions gardent le micro choisi dans macOS.
 - Réunions : `MeetingRecorder.swift` mélange le micro et le son du Mac, coupe dans les silences et transcrit au fil de l'eau ; `Writer.swift` ne charge le modèle de texte que pour rédiger. Sans l'accord « Enregistrement audio du système », macOS donne du silence sans erreur.
 - Le modèle Whisper doit être au format `.safetensors` ; la version `-q4` en `.npz` ne se charge pas.
 - Les appels système lents (accord Micro, ouverture au démarrage) se font hors du fil principal, sinon la fenêtre saccade.

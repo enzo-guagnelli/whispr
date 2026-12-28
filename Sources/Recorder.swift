@@ -1,5 +1,5 @@
-import AVFoundation
 import Accelerate
+import Foundation
 
 /// Enregistre le micro en mono 16 kHz et mesure les fréquences de la voix pour la barre.
 final class Recorder: @unchecked Sendable {
@@ -9,19 +9,18 @@ final class Recorder: @unchecked Sendable {
     private let queue = DispatchQueue(label: "whispr.micro", qos: .userInteractive)
     private let lock = NSLock()
     private var samples: [Float] = []
-    private var engine: AVAudioEngine?
+    private var microphone: Microphone?
     private let spectrum = Spectrum()
 
     struct NoMicrophone: LocalizedError {
         var errorDescription: String? { "No microphone" }
     }
 
-    func start(onError: @escaping @MainActor @Sendable (String) -> Void) {
+    func start(preferMac: Bool, onError: @escaping @MainActor @Sendable (String) -> Void) {
         queue.async { [self] in
-            stopEngine()
+            stopMicrophone()
             lock.withLock { samples = [] }
-            do { try startEngine() } catch {
-                stopEngine()
+            do { try startMicrophone(preferMac: preferMac) } catch {
                 let message = error.localizedDescription
                 Task { @MainActor in onError(message) }
             }
@@ -32,43 +31,39 @@ final class Recorder: @unchecked Sendable {
     func finish() async -> [Float] {
         await withCheckedContinuation { continuation in
             queue.asyncAfter(deadline: .now() + 0.15) { [self] in
-                stopEngine()
+                stopMicrophone()
                 continuation.resume(returning: lock.withLock { samples })
             }
         }
     }
 
     func cancel() {
-        queue.async { [self] in stopEngine() }
+        queue.async { [self] in stopMicrophone() }
     }
 
-    private func stopEngine() {
-        engine?.inputNode.removeTap(onBus: 0)
-        engine?.stop()
-        engine = nil
+    private func stopMicrophone() {
+        microphone?.stop()
+        microphone = nil
     }
 
-    private func startEngine() throws {
-        // Un moteur neuf à chaque dictée suit le micro choisi dans les réglages du Mac.
-        let engine = AVAudioEngine()
-        let input = engine.inputNode.outputFormat(forBus: 0)
-        guard let resampler = Resampler(from: input) else { throw NoMicrophone() }
-        self.engine = engine
-
-        engine.inputNode.installTap(onBus: 0, bufferSize: 1024, format: input) { [weak self] buffer, _ in
+    private func startMicrophone(preferMac: Bool) throws {
+        let start = Date()
+        var received = 0, drawn = 0
+        microphone = try Microphone.start(preferMac: preferMac) { [weak self] new in
             guard let self else { return }
-            let converted = resampler.convert(buffer)
-            guard !converted.isEmpty else { return }
+            if received == 0 { NSLog("Micro prêt en %.0f ms", Date().timeIntervalSince(start) * 1_000) }
+            received += new.count
             let recent = lock.withLock {
-                self.samples.append(contentsOf: converted)
+                self.samples.append(contentsOf: new)
                 return Array(self.samples.suffix(Spectrum.size))
             }
+            // Le son arrive environ 100 fois par seconde : la barre se redessine deux fois moins souvent.
+            guard received - drawn >= 320 else { return }
+            drawn = received
             let levels = spectrum.levels(recent)
             let send = onLevels
             Task { @MainActor in send(levels) }
         }
-        engine.prepare()
-        try engine.start()
     }
 }
 

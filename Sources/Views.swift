@@ -607,8 +607,14 @@ private struct SettingsPage: View {
                 Label("Model").padding(.top, 14)
                 ModelCard(store: store)
                 Card {
-                    Toggle(isOn: Binding(get: { store.opensAtLogin }, set: { store.setOpensAtLogin($0) })) {
-                        Text("Open at login").frame(maxWidth: .infinity, alignment: .leading)
+                    VStack(spacing: 14) {
+                        Toggle(isOn: $store.usesMacMicrophone) {
+                            Text("Always use Mac microphone").frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        Theme.line.frame(height: 1)
+                        Toggle(isOn: Binding(get: { store.opensAtLogin }, set: { store.setOpensAtLogin($0) })) {
+                            Text("Open at login").frame(maxWidth: .infinity, alignment: .leading)
+                        }
                     }
                     .toggleStyle(.switch)
                 }

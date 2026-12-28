@@ -73,6 +73,8 @@ final class Store: ObservableObject {
 
     @Published var shortcut: Shortcut { didSet { save(shortcut, "shortcut") } }
     @Published var words: [String] { didSet { defaults.set(words, forKey: "words") } }
+    /// Le micro du Mac même avec des AirPods, qui mettent une à deux secondes à écouter.
+    @Published var usesMacMicrophone: Bool { didSet { defaults.set(usesMacMicrophone, forKey: "macMicrophone") } }
     @Published private(set) var history: [Transcript]
     @Published private(set) var modelState: ModelState = .loading
     // Vrais par défaut, pour ne pas afficher la demande d'accord le temps de la première vérification.
@@ -90,6 +92,7 @@ final class Store: ObservableObject {
         shortcut = defaults.data(forKey: "shortcut")
             .flatMap { try? JSONDecoder().decode(Shortcut.self, from: $0) } ?? .rightCommand
         words = defaults.stringArray(forKey: "words") ?? []
+        usesMacMicrophone = defaults.object(forKey: "macMicrophone") as? Bool ?? true
         model = defaults.string(forKey: "model").flatMap(ModelChoice.init) ?? .nano
         history = (try? Data(contentsOf: AppFolder.history))
             .flatMap { try? JSONDecoder().decode([Transcript].self, from: $0) } ?? []
