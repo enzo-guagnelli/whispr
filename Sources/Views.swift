@@ -51,6 +51,7 @@ private struct ReliefButton: ButtonStyle {
             .offset(y: configuration.isPressed ? 3 : 0)
             .background(shape.fill(primary ? Theme.orangeEdge : Theme.keyEdge).offset(y: 3))
             .padding(.bottom, 3)
+            .compositingGroup()
             .opacity(isEnabled ? 1 : 0.45)
             .contentShape(Rectangle())
     }
@@ -505,6 +506,7 @@ private struct ModelPage: View {
                     .accessibilityAddTraits(selected ? .isSelected : [])
                 }
             }
+            .fixedSize(horizontal: false, vertical: true)
             if case .failed(let message) = store.modelState {
                 HStack {
                     Text("Échec : \(message)").foregroundStyle(Theme.tagInk).lineLimit(3)
