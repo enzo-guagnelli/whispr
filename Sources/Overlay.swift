@@ -9,7 +9,6 @@ final class Overlay {
 
     final class Model: ObservableObject {
         @Published var content: Content = .thinking
-        var startedAt = Date()
     }
 
     private let model = Model()
@@ -31,10 +30,6 @@ final class Overlay {
 
     func show(_ content: Content) {
         hideTimer?.cancel()
-        if case .listening = content {
-            // Une nouvelle dictée commence : la durée repart de zéro.
-            if case .listening = model.content, panel.isVisible {} else { model.startedAt = Date() }
-        }
         model.content = content
         guard !panel.isVisible else { return }
         let mouse = NSEvent.mouseLocation
@@ -61,48 +56,58 @@ final class Overlay {
 
 struct OverlayView: View {
     @ObservedObject var model: Overlay.Model
-    private let shape = RoundedRectangle(cornerRadius: 5, style: .continuous)
 
     var body: some View {
         content
             .foregroundStyle(.white)
-            .padding(.horizontal, 6)
-            .frame(height: 18)
-            .background(shape.fill(.black))
-            .overlay(shape.strokeBorder(.white.opacity(0.18), lineWidth: 0.5))
+            .padding(.horizontal, 14)
+            .frame(height: 24)
+            // Le voile gris garde les traits blancs lisibles, même devant une page blanche.
+            .background(Capsule().fill(Color(white: 0.25).opacity(0.6)))
+            .background(Blur())
+            .overlay(Capsule().strokeBorder(.white.opacity(0.2), lineWidth: 0.5))
             .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     @ViewBuilder private var content: some View {
         switch model.content {
         case .listening(let levels):
-            HStack(spacing: 6) {
-                HStack(spacing: 1.5) {
-                    ForEach(levels.indices, id: \.self) { i in
-                        Capsule().frame(width: 1.5, height: 3 + 7 * CGFloat(levels[i]))
-                    }
-                }
-                .animation(.easeOut(duration: 0.1), value: levels)
-                TimelineView(.periodic(from: model.startedAt, by: 1)) { timeline in
-                    let seconds = max(0, Int(timeline.date.timeIntervalSince(model.startedAt)))
-                    Text(String(format: "%d:%02d", seconds / 60, seconds % 60))
-                        .font(.system(size: 9, weight: .medium).monospacedDigit())
-                        .fixedSize()
+            HStack(spacing: 3) {
+                ForEach(levels.indices, id: \.self) { i in
+                    Capsule().frame(width: 1.5, height: 4 + 10 * CGFloat(levels[i]))
                 }
             }
+            .animation(.easeOut(duration: 0.1), value: levels)
         case .thinking:
             TimelineView(.animation) { timeline in
                 let time = timeline.date.timeIntervalSinceReferenceDate
-                HStack(spacing: 3) {
+                HStack(spacing: 4) {
                     ForEach(0..<3, id: \.self) { i in
-                        Circle().frame(width: 3, height: 3)
+                        Circle().frame(width: 4, height: 4)
                             .opacity(0.35 + 0.65 * max(0, sin(time * 5 - Double(i) * 0.8)))
                     }
                 }
             }
         case .message(let text):
-            Text(text).font(.system(size: 10, weight: .medium)).lineLimit(1)
+            Text(text).font(.system(size: 11, weight: .medium)).lineLimit(1)
         }
+    }
+
+    /// Floute ce qui se trouve derrière la barre, dans les autres apps.
+    private struct Blur: NSViewRepresentable {
+        func makeNSView(context: Context) -> NSVisualEffectView {
+            let view = NSVisualEffectView()
+            view.material = .hudWindow
+            view.blendingMode = .behindWindow
+            view.state = .active
+            view.appearance = NSAppearance(named: .darkAqua)
+            view.wantsLayer = true
+            view.layer?.cornerRadius = 12
+            view.layer?.masksToBounds = true
+            return view
+        }
+
+        func updateNSView(_ view: NSVisualEffectView, context: Context) {}
     }
 }
 
