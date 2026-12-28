@@ -3,7 +3,7 @@ name: Whispr
 on:
   push:
     branches: [main]
-    paths-ignore: ["**.md"]
+    paths-ignore: ["**.md", "site/**"]
   workflow_dispatch:
 
 permissions:
