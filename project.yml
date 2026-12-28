@@ -20,6 +20,8 @@ targets:
       - Sources
       - path: Resources/Whispr.icns
         buildPhase: resources
+      - path: Resources/Fonts
+        buildPhase: resources
     dependencies:
       - package: MLXAudio
         product: MLXAudioSTT
@@ -35,6 +37,7 @@ targets:
         CFBundleName: Whispr
         CFBundleDisplayName: Whispr
         CFBundleIconFile: Whispr
+        ATSApplicationFontsPath: "."
         CFBundleDevelopmentRegion: fr
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)

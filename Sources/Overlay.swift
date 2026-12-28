@@ -43,6 +43,8 @@ final class Overlay {
     func hide() {
         hideTimer?.cancel()
         panel.orderOut(nil)
+        // Arrête l'animation, qui continuerait sinon à tourner derrière une barre invisible.
+        model.content = .message("")
     }
 
     func flash(_ text: String) {
@@ -60,7 +62,7 @@ struct OverlayView: View {
     var body: some View {
         content
             .foregroundStyle(.white)
-            .padding(.horizontal, 14)
+            .padding(.horizontal, 9)
             .frame(height: 24)
             // Le voile gris garde les traits blancs lisibles, même devant une page blanche.
             .background(Capsule().fill(Color(white: 0.25).opacity(0.6)))

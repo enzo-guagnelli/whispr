@@ -25,7 +25,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
         window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
-        window.setContentSize(NSSize(width: 760, height: 520))
+        window.setContentSize(NSSize(width: 780, height: 580))
         window.isReleasedWhenClosed = false
         window.delegate = self
         window.center()
@@ -66,9 +66,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         NSApp.activate(ignoringOtherApps: true)
     }
 
-    @objc private func toggleLogin() { Store.shared.opensAtLogin.toggle() }
+    @objc private func toggleLogin() { Store.shared.setOpensAtLogin(!Store.shared.opensAtLogin) }
 
-    func menuWillOpen(_ menu: NSMenu) { loginItem.state = Store.shared.opensAtLogin ? .on : .off }
+    func menuWillOpen(_ menu: NSMenu) {
+        loginItem.state = Store.shared.opensAtLogin ? .on : .off
+        Store.shared.refreshLogin()
+    }
 
     private func setUpStatusItem() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)

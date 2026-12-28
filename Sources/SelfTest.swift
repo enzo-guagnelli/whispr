@@ -91,11 +91,28 @@ struct SelfTest {
     private func drawPages() throws {
         try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
         for page in Page.allCases {
-            try draw(MainView(page: page), "\(page)", NSSize(width: 760, height: 520))
+            try draw(MainView(page: page), "\(page)", NSSize(width: 780, height: 580))
         }
+        timePageChanges()
         let model = Overlay.Model()
         model.content = .listening([0.3, 0.6, 1, 0.7, 0.9, 0.5, 0.7, 0.4, 0.2])
         try draw(OverlayView(model: model), "barre", NSSize(width: 360, height: 34))
+    }
+
+    /// Un changement de page doit tenir dans quelques images à l'écran.
+    private func timePageChanges() {
+        let host = NSHostingView(rootView: MainView(page: .model).id(Page.model))
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 780, height: 580), styleMask: .borderless, backing: .buffered, defer: false)
+        window.contentView = host
+        for round in 1...2 {
+            for page in Page.allCases {
+                let start = Date()
+                host.rootView = MainView(page: page).id(page)
+                host.layoutSubtreeIfNeeded()
+                window.displayIfNeeded()
+                print("Page \(page.rawValue), passage \(round) : \(String(format: "%.1f", Date().timeIntervalSince(start) * 1000)) ms")
+            }
+        }
     }
 
     private func draw(_ view: some View, _ name: String, _ size: NSSize) throws {
