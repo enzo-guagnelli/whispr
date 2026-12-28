@@ -72,9 +72,9 @@ struct OverlayView: View {
     @ViewBuilder private var content: some View {
         switch model.content {
         case .listening(let levels):
-            HStack(spacing: 3) {
+            HStack(spacing: 2.5) {
                 ForEach(levels.indices, id: \.self) { i in
-                    Capsule().frame(width: 1.5, height: 4 + 10 * CGFloat(levels[i]))
+                    Capsule().frame(width: 2, height: 4 + 10 * CGFloat(levels[i]))
                 }
             }
             .animation(.easeOut(duration: 0.1), value: levels)
