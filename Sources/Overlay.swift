@@ -60,7 +60,9 @@ struct OverlayView: View {
     @ObservedObject var model: Overlay.Model
 
     private static let size: CGFloat = 44
-    private static let paper = Color(white: 0.98).opacity(0.94)
+    /// Le rond beige à l'intérieur, qui grandit avec la voix.
+    private static let disc: CGFloat = 27
+    private static let beige = Color(red: 0.94, green: 0.925, blue: 0.895)
     private static let ink = Color(red: 0.18, green: 0.2, blue: 0.22)
     /// Le trait du milieu bouge le plus, ceux des bords à peine.
     private static let weights: [CGFloat] = [0.1, 0.38, 1, 0.38, 0.1]
@@ -69,23 +71,30 @@ struct OverlayView: View {
         content
             .foregroundStyle(Self.ink)
             .frame(minWidth: Self.size, minHeight: Self.size)
-            .background(Capsule().fill(Self.paper).shadow(color: .black.opacity(0.16), radius: 2.5, y: 1))
-            .overlay(Capsule().strokeBorder(.black.opacity(0.07), lineWidth: 0.5))
+            .background(Capsule().fill(.white).shadow(color: .black.opacity(0.16), radius: 2.5, y: 1))
+            .overlay(Capsule().strokeBorder(.black.opacity(0.12), lineWidth: 0.5))
             .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     @ViewBuilder private var content: some View {
         switch model.content {
         case .listening(let levels):
-            bars(Self.heights(levels)).animation(.easeOut(duration: 0.1), value: levels)
+            bars(Self.heights(levels))
+                .background(disc(Self.disc + 9 * CGFloat(levels.max() ?? 0)))
+                .animation(.easeOut(duration: 0.12), value: levels)
         case .thinking:
             TimelineView(.animation) { timeline in
                 let time = timeline.date.timeIntervalSinceReferenceDate
                 bars((0..<5).map { 3 + 4 * CGFloat(max(0, sin(time * 6 - Double($0) * 0.9))) })
+                    .background(disc(Self.disc + 1.5 * CGFloat(1 + sin(time * 3))))
             }
         case .message(let text):
             Text(text).font(.system(size: 12, weight: .medium)).lineLimit(1).padding(.horizontal, 16)
         }
+    }
+
+    private func disc(_ size: CGFloat) -> some View {
+        Circle().fill(Self.beige).frame(width: size, height: size)
     }
 
     private func bars(_ heights: [CGFloat]) -> some View {
