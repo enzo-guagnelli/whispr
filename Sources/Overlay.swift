@@ -60,8 +60,8 @@ struct OverlayView: View {
     @ObservedObject var model: Overlay.Model
 
     private static let size: CGFloat = 44
-    /// Le rond beige à l'intérieur, qui grandit avec la voix.
-    private static let disc: CGFloat = 27
+    /// Le rond beige à l'intérieur : petit au silence, il grandit avec la voix. Le tour blanc reste fixe.
+    private static let quietDisc: CGFloat = 22, loudDisc: CGFloat = 36
     private static let beige = Color(red: 0.94, green: 0.925, blue: 0.895)
     private static let ink = Color(red: 0.18, green: 0.2, blue: 0.22)
     /// Le trait du milieu bouge le plus, ceux des bords à peine.
@@ -80,13 +80,19 @@ struct OverlayView: View {
         switch model.content {
         case .listening(let levels):
             bars(Self.heights(levels))
-                .background(disc(Self.disc + 9 * CGFloat(levels.max() ?? 0)))
+                .background(disc(Self.quietDisc + (Self.loudDisc - Self.quietDisc) * CGFloat(levels.max() ?? 0)))
                 .animation(.easeOut(duration: 0.12), value: levels)
         case .thinking:
             TimelineView(.animation) { timeline in
                 let time = timeline.date.timeIntervalSinceReferenceDate
-                bars((0..<5).map { 3 + 4 * CGFloat(max(0, sin(time * 6 - Double($0) * 0.9))) })
-                    .background(disc(Self.disc + 1.5 * CGFloat(1 + sin(time * 3))))
+                HStack(spacing: 3) {
+                    ForEach(0..<3, id: \.self) { i in
+                        // Les points sautent l'un après l'autre, puis se reposent un instant.
+                        let jump = max(0, sin(time * 6 - Double(i) * 0.8))
+                        Circle().frame(width: 4, height: 4).offset(y: 1.5 - 5 * CGFloat(jump))
+                    }
+                }
+                .background(disc(30))
             }
         case .message(let text):
             Text(text).font(.system(size: 12, weight: .medium)).lineLimit(1).padding(.horizontal, 16)
