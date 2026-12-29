@@ -7,7 +7,7 @@ App de dictée vocale pour Mac. Tout tourne en local, gratuitement. Le mot d'ord
 - Réunions : transcription brute et notes propres, avec titre et date. Pas de réécriture des dictées ni des mails.
 - Cohere Transcribe 2 Nano par défaut, Whisper Turbo au choix.
 - Maintenir ou double appui, Échap annule. Le raccourci accepte une ou plusieurs touches pressées ensemble ; fn seule doit marcher.
-- Rond de dictée : rond blanc de 44 points, rond beige de 30 à l'intérieur, tous deux fixes ; seuls les 5 traits bougent avec la voix (3 points de large, bouts bien ronds, des points au silence). Une fois le texte collé, le rond devient tout blanc avec une coche, puis disparaît. Pas de durée.
+- Rond de dictée : rond blanc de 36 points, rond beige de 26 à l'intérieur, tous deux fixes ; seuls les 5 traits bougent avec la voix (2 points de large, 4 points d'air jusqu'au bord du beige, bouts bien ronds, des points au silence). Une fois le texte collé, le rond devient tout blanc avec une coche, puis disparaît. Pas de durée.
 - Fenêtre au style du site : Inter, blanc cassé, orange #ff5c00, boutons en relief, menu en haut.
 
 ## Technique

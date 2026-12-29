@@ -64,11 +64,11 @@ final class Overlay {
 struct OverlayView: View {
     @ObservedObject var model: Overlay.Model
 
-    private static let size: CGFloat = 44
+    private static let size: CGFloat = 36
     private static let beige = Color(red: 0.94, green: 0.925, blue: 0.895)
     private static let ink = Color(red: 0.18, green: 0.2, blue: 0.22)
     /// Au silence, chaque trait est un point rond : sa hauteur égale sa largeur.
-    private static let stroke: CGFloat = 3
+    private static let stroke: CGFloat = 2
     /// Le trait du milieu bouge le plus, ceux des bords à peine.
     private static let weights: [CGFloat] = [0.12, 0.45, 1, 0.45, 0.12]
 
@@ -77,7 +77,7 @@ struct OverlayView: View {
             .foregroundStyle(Self.ink)
             .frame(minWidth: Self.size, minHeight: Self.size)
             // Le rond blanc et le rond beige ne bougent jamais : seuls les traits suivent la voix.
-            .background(Circle().fill(Self.beige).frame(width: 30, height: 30).opacity(showsBars ? 1 : 0))
+            .background(Circle().fill(Self.beige).frame(width: 26, height: 26).opacity(showsBars ? 1 : 0))
             .background(Capsule().fill(.white).shadow(color: .black.opacity(0.16), radius: 2.5, y: 1))
             .overlay(Capsule().strokeBorder(.black.opacity(0.12), lineWidth: 0.5))
             .animation(.easeOut(duration: 0.15), value: showsBars)
@@ -100,7 +100,7 @@ struct OverlayView: View {
         case .done:
             Check()
         case .message(let text):
-            Text(text).font(.system(size: 12, weight: .medium)).lineLimit(1).padding(.horizontal, 16)
+            Text(text).font(.system(size: 12, weight: .medium)).lineLimit(1).padding(.horizontal, 14)
         }
     }
 
@@ -112,14 +112,14 @@ struct OverlayView: View {
         }
     }
 
-    /// Cinq points au silence, jusqu'à 19 points de haut au milieu quand la voix monte.
+    /// Cinq points au silence, jusqu'à 13 points de haut au milieu quand la voix monte.
     private static func heights(_ levels: [Float]) -> [CGFloat] {
         guard levels.count >= weights.count else { return Array(repeating: stroke, count: weights.count) }
         let voice = CGFloat(levels.max() ?? 0)
         return weights.indices.map { i in
             // Chaque trait suit aussi sa propre bande, pour que les deux côtés ne bougent pas à l'identique.
             let band = CGFloat(levels[i * (levels.count - 1) / (weights.count - 1)])
-            return stroke + 16 * weights[i] * (0.7 * voice + 0.3 * band)
+            return stroke + 11 * weights[i] * (0.7 * voice + 0.3 * band)
         }
     }
 
@@ -129,11 +129,11 @@ struct OverlayView: View {
 
         var body: some View {
             Path { path in
-                path.addLines([CGPoint(x: 1.5, y: 7.5), CGPoint(x: 6, y: 12), CGPoint(x: 15.5, y: 2)])
+                path.addLines([CGPoint(x: 1, y: 6), CGPoint(x: 4.5, y: 9.5), CGPoint(x: 12, y: 1.5)])
             }
             .trim(from: 0, to: progress)
-            .stroke(style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
-            .frame(width: 17, height: 14)
+            .stroke(style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+            .frame(width: 13, height: 11)
             .onAppear { withAnimation(.easeOut(duration: 0.25).delay(0.05)) { progress = 1 } }
         }
     }
