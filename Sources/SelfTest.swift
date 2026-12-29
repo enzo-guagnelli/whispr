@@ -201,7 +201,7 @@ struct SelfTest {
         timePageChanges()
         let model = Overlay.Model()
         model.content = .listening([0.3, 0.6, 1, 0.7, 0.9, 0.5, 0.7, 0.4, 0.2])
-        try draw(OverlayView(model: model), "barre", NSSize(width: 360, height: 34))
+        try draw(OverlayView(model: model), "rond", NSSize(width: 360, height: 60))
     }
 
     /// Un changement de page doit tenir dans quelques images à l'écran.

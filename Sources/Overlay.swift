@@ -81,7 +81,7 @@ struct OverlayView: View {
         case .thinking:
             TimelineView(.animation) { timeline in
                 let time = timeline.date.timeIntervalSinceReferenceDate
-                bars((0..<5).map { 3 + 4 * max(0, sin(time * 6 - Double($0) * 0.9)) })
+                bars((0..<5).map { 3 + 4 * CGFloat(max(0, sin(time * 6 - Double($0) * 0.9))) })
             }
         case .message(let text):
             Text(text).font(.system(size: 12, weight: .medium)).lineLimit(1).padding(.horizontal, 16)

@@ -80,7 +80,7 @@ L'app est en SwiftUI et AppKit. Les modèles tournent avec [MLX](https://github.
 | `Meetings.swift`, `MeetingRecorder.swift` | Enregistre une réunion, micro et son du Mac, et la transcrit par morceaux |
 | `Writer.swift` | Rédige les notes d'une réunion |
 | `Updater.swift` | Cherche et installe les nouvelles versions |
-| `Views.swift`, `Overlay.swift` | La fenêtre et la barre de dictée |
+| `Views.swift`, `Overlay.swift` | La fenêtre et le rond de dictée |
 
 Pour compiler, avec Xcode 26.4 ou plus :
 
