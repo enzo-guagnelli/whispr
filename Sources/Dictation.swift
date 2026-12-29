@@ -138,7 +138,7 @@ final class Dictation {
                 let text = Corrector.apply(Store.shared.words, to: raw)
                 phase = .idle
                 guard !text.isEmpty else { return overlay.flash("Nothing heard") }
-                overlay.hide()
+                overlay.finish()
                 Store.shared.add(text, seconds: Double(samples.count) / 16_000)
                 Paster.paste(text)
             } catch {

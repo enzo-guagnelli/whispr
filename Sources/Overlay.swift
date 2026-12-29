@@ -4,7 +4,7 @@ import SwiftUI
 @MainActor
 final class Overlay {
     enum Content: Equatable {
-        case listening([Float]), thinking, message(String)
+        case listening([Float]), thinking, done, message(String)
     }
 
     final class Model: ObservableObject {
@@ -47,10 +47,15 @@ final class Overlay {
         model.content = .message("")
     }
 
-    func flash(_ text: String) {
-        show(.message(text))
+    /// Le texte est collé : une coche, puis le rond disparaît.
+    func finish() { show(.done, for: .seconds(0.9)) }
+
+    func flash(_ text: String) { show(.message(text), for: .seconds(2)) }
+
+    private func show(_ content: Content, for duration: Duration) {
+        show(content)
         hideTimer = Task {
-            try? await Task.sleep(for: .seconds(2))
+            try? await Task.sleep(for: duration)
             if !Task.isCancelled { hide() }
         }
     }
@@ -60,65 +65,76 @@ struct OverlayView: View {
     @ObservedObject var model: Overlay.Model
 
     private static let size: CGFloat = 44
-    /// Le rond beige à l'intérieur : petit au silence, il grandit avec la voix. Le tour blanc reste fixe.
-    private static let quietDisc: CGFloat = 22, loudDisc: CGFloat = 36
     private static let beige = Color(red: 0.94, green: 0.925, blue: 0.895)
     private static let ink = Color(red: 0.18, green: 0.2, blue: 0.22)
+    /// Au silence, chaque trait est un point rond : sa hauteur égale sa largeur.
+    private static let stroke: CGFloat = 3
     /// Le trait du milieu bouge le plus, ceux des bords à peine.
-    private static let weights: [CGFloat] = [0.1, 0.38, 1, 0.38, 0.1]
+    private static let weights: [CGFloat] = [0.12, 0.45, 1, 0.45, 0.12]
 
     var body: some View {
         content
             .foregroundStyle(Self.ink)
             .frame(minWidth: Self.size, minHeight: Self.size)
+            // Le rond blanc et le rond beige ne bougent jamais : seuls les traits suivent la voix.
+            .background(Circle().fill(Self.beige).frame(width: 30, height: 30).opacity(showsBars ? 1 : 0))
             .background(Capsule().fill(.white).shadow(color: .black.opacity(0.16), radius: 2.5, y: 1))
             .overlay(Capsule().strokeBorder(.black.opacity(0.12), lineWidth: 0.5))
+            .animation(.easeOut(duration: 0.15), value: showsBars)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var showsBars: Bool {
+        switch model.content {
+        case .listening, .thinking: true
+        case .done, .message: false
+        }
     }
 
     @ViewBuilder private var content: some View {
         switch model.content {
         case .listening(let levels):
-            bars(Self.heights(levels))
-                .background(disc(Self.quietDisc + (Self.loudDisc - Self.quietDisc) * CGFloat(levels.max() ?? 0)))
-                .animation(.easeOut(duration: 0.12), value: levels)
+            bars(Self.heights(levels)).animation(.easeOut(duration: 0.1), value: levels)
         case .thinking:
-            TimelineView(.animation) { timeline in
-                let time = timeline.date.timeIntervalSinceReferenceDate
-                HStack(spacing: 3) {
-                    ForEach(0..<3, id: \.self) { i in
-                        // Les points sautent l'un après l'autre, puis se reposent un instant.
-                        let jump = max(0, sin(time * 6 - Double(i) * 0.8))
-                        Circle().frame(width: 4, height: 4).offset(y: 1.5 - 5 * CGFloat(jump))
-                    }
-                }
-                .background(disc(30))
-            }
+            bars(Self.heights([]))
+        case .done:
+            Check()
         case .message(let text):
             Text(text).font(.system(size: 12, weight: .medium)).lineLimit(1).padding(.horizontal, 16)
         }
     }
 
-    private func disc(_ size: CGFloat) -> some View {
-        Circle().fill(Self.beige).frame(width: size, height: size)
-    }
-
     private func bars(_ heights: [CGFloat]) -> some View {
         HStack(spacing: 2) {
             ForEach(heights.indices, id: \.self) { i in
-                RoundedRectangle(cornerRadius: 0.8).frame(width: 2, height: heights[i])
+                Capsule(style: .circular).frame(width: Self.stroke, height: heights[i])
             }
         }
     }
 
-    /// Cinq traits de 3 points au silence, jusqu'à 18 au milieu quand la voix monte.
+    /// Cinq points au silence, jusqu'à 19 points de haut au milieu quand la voix monte.
     private static func heights(_ levels: [Float]) -> [CGFloat] {
-        guard levels.count >= weights.count else { return Array(repeating: 3, count: weights.count) }
+        guard levels.count >= weights.count else { return Array(repeating: stroke, count: weights.count) }
         let voice = CGFloat(levels.max() ?? 0)
         return weights.indices.map { i in
             // Chaque trait suit aussi sa propre bande, pour que les deux côtés ne bougent pas à l'identique.
             let band = CGFloat(levels[i * (levels.count - 1) / (weights.count - 1)])
-            return 3 + 15 * weights[i] * (0.7 * voice + 0.3 * band)
+            return stroke + 16 * weights[i] * (0.7 * voice + 0.3 * band)
+        }
+    }
+
+    /// La coche se trace d'un geste.
+    private struct Check: View {
+        @State private var progress: CGFloat = 0
+
+        var body: some View {
+            Path { path in
+                path.addLines([CGPoint(x: 1.5, y: 7.5), CGPoint(x: 6, y: 12), CGPoint(x: 15.5, y: 2)])
+            }
+            .trim(from: 0, to: progress)
+            .stroke(style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
+            .frame(width: 17, height: 14)
+            .onAppear { withAnimation(.easeOut(duration: 0.25).delay(0.05)) { progress = 1 } }
         }
     }
 }
