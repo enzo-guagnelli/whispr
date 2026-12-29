@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// La petite barre en bas de l'écran.
+/// Le petit rond en bas de l'écran.
 @MainActor
 final class Overlay {
     enum Content: Equatable {
@@ -15,7 +15,7 @@ final class Overlay {
     private var hideTimer: Task<Void, Never>?
     private lazy var panel: NSPanel = {
         let panel = NSPanel(
-            contentRect: NSRect(x: 0, y: 0, width: 360, height: 34),
+            contentRect: NSRect(x: 0, y: 0, width: 360, height: 60),
             styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.isOpaque = false
         panel.backgroundColor = .clear
@@ -35,7 +35,7 @@ final class Overlay {
         let mouse = NSEvent.mouseLocation
         let screen = NSScreen.screens.first { $0.frame.contains(mouse) } ?? NSScreen.main
         if let area = screen?.visibleFrame {
-            panel.setFrameOrigin(NSPoint(x: area.midX - panel.frame.width / 2, y: area.minY + 4))
+            panel.setFrameOrigin(NSPoint(x: area.midX - panel.frame.width / 2, y: area.minY))
         }
         panel.orderFrontRegardless()
     }
@@ -43,7 +43,7 @@ final class Overlay {
     func hide() {
         hideTimer?.cancel()
         panel.orderOut(nil)
-        // Arrête l'animation, qui continuerait sinon à tourner derrière une barre invisible.
+        // Arrête l'animation, qui continuerait sinon à tourner derrière un rond invisible.
         model.content = .message("")
     }
 
@@ -59,59 +59,52 @@ final class Overlay {
 struct OverlayView: View {
     @ObservedObject var model: Overlay.Model
 
+    private static let size: CGFloat = 44
+    private static let paper = Color(white: 0.98).opacity(0.94)
+    private static let ink = Color(red: 0.18, green: 0.2, blue: 0.22)
+    /// Le trait du milieu bouge le plus, ceux des bords à peine.
+    private static let weights: [CGFloat] = [0.1, 0.38, 1, 0.38, 0.1]
+
     var body: some View {
         content
-            .foregroundStyle(.white)
-            .padding(.horizontal, 8.5)
-            .frame(height: 24)
-            // Le voile gris garde les traits blancs lisibles, même devant une page blanche.
-            .background(Capsule().fill(Color(white: 0.25).opacity(0.6)))
-            .background(Blur())
-            .overlay(Capsule().strokeBorder(.white.opacity(0.2), lineWidth: 0.5))
+            .foregroundStyle(Self.ink)
+            .frame(minWidth: Self.size, minHeight: Self.size)
+            .background(Capsule().fill(Self.paper).shadow(color: .black.opacity(0.16), radius: 2.5, y: 1))
+            .overlay(Capsule().strokeBorder(.black.opacity(0.07), lineWidth: 0.5))
             .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     @ViewBuilder private var content: some View {
         switch model.content {
         case .listening(let levels):
-            HStack(spacing: 2) {
-                ForEach(levels.indices, id: \.self) { i in
-                    Capsule(style: .circular).frame(width: 2.5, height: 4 + 10 * CGFloat(levels[i]))
-                }
-            }
-            // Largeur en points entiers : les traits tombent pile sur les pixels et leurs bouts ronds restent nets.
-            .frame(width: 39, alignment: .leading)
-            .animation(.easeOut(duration: 0.1), value: levels)
+            bars(Self.heights(levels)).animation(.easeOut(duration: 0.1), value: levels)
         case .thinking:
             TimelineView(.animation) { timeline in
                 let time = timeline.date.timeIntervalSinceReferenceDate
-                HStack(spacing: 4) {
-                    ForEach(0..<3, id: \.self) { i in
-                        Circle().frame(width: 4, height: 4)
-                            .opacity(0.35 + 0.65 * max(0, sin(time * 5 - Double(i) * 0.8)))
-                    }
-                }
+                bars((0..<5).map { 3 + 4 * max(0, sin(time * 6 - Double($0) * 0.9)) })
             }
         case .message(let text):
-            Text(text).font(.system(size: 11, weight: .medium)).lineLimit(1)
+            Text(text).font(.system(size: 12, weight: .medium)).lineLimit(1).padding(.horizontal, 16)
         }
     }
 
-    /// Floute ce qui se trouve derrière la barre, dans les autres apps.
-    private struct Blur: NSViewRepresentable {
-        func makeNSView(context: Context) -> NSVisualEffectView {
-            let view = NSVisualEffectView()
-            view.material = .hudWindow
-            view.blendingMode = .behindWindow
-            view.state = .active
-            view.appearance = NSAppearance(named: .darkAqua)
-            view.wantsLayer = true
-            view.layer?.cornerRadius = 12
-            view.layer?.masksToBounds = true
-            return view
+    private func bars(_ heights: [CGFloat]) -> some View {
+        HStack(spacing: 2) {
+            ForEach(heights.indices, id: \.self) { i in
+                RoundedRectangle(cornerRadius: 0.8).frame(width: 2, height: heights[i])
+            }
         }
+    }
 
-        func updateNSView(_ view: NSVisualEffectView, context: Context) {}
+    /// Cinq traits de 3 points au silence, jusqu'à 18 au milieu quand la voix monte.
+    private static func heights(_ levels: [Float]) -> [CGFloat] {
+        guard levels.count >= weights.count else { return Array(repeating: 3, count: weights.count) }
+        let voice = CGFloat(levels.max() ?? 0)
+        return weights.indices.map { i in
+            // Chaque trait suit aussi sa propre bande, pour que les deux côtés ne bougent pas à l'identique.
+            let band = CGFloat(levels[i * (levels.count - 1) / (weights.count - 1)])
+            return 3 + 15 * weights[i] * (0.7 * voice + 0.3 * band)
+        }
     }
 }
 
